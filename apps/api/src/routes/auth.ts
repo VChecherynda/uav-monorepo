@@ -14,6 +14,7 @@ import {
 import { CODE_LENGTH } from '../lib/generateInvitationCode.js';
 import { canUseInvitation } from '../domain/invitation.js';
 import type { InvitationRejectReason } from '@uav/shared';
+import { refreshTokensService } from '../services/refreshTokensService.js';
 
 const EmailSchema = z.string().trim().toLowerCase().pipe(z.email());
 const CodeSchema = z
@@ -31,6 +32,10 @@ const RegisterSchema = z.object({
 const LoginSchema = z.object({
   email: EmailSchema,
   password: z.string(),
+});
+
+const RefreshSchema = z.object({
+  refreshToken: z.string(),
 });
 
 const MAX_REGISTER_ATTEMPTS = 36;
@@ -163,4 +168,35 @@ export async function authRoutes(fastify: FastifyInstance) {
       return { unitId, unitRole };
     },
   );
+
+  fastify.post('/auth/refresh', async (req, reply) => {
+    const result = RefreshSchema.safeParse(req.body);
+
+    if (!result.success) {
+      return reply.status(400).send({
+        error: 'Validation failed',
+        details: z.flattenError(result.error),
+      });
+    }
+
+    const { refreshToken } = result.data;
+
+    const next = await refreshTokensService(refreshToken, new Date());
+    if (next.status === 'rejected') {
+      if (next.code === 'REFRESH_TOKEN_ALREADY_USED') {
+        req.log.warn({ code: next.code }, 'Refresh token rejected');
+      } else {
+        req.log.info({ code: next.code }, 'Refresh token rejected');
+      }
+
+      return reply.status(401).send({
+        error: 'Invalid or expired refresh token',
+      });
+    }
+
+    return reply.status(200).send({
+      accessToken: next.accessToken,
+      refreshToken: next.refreshToken,
+    });
+  });
 }

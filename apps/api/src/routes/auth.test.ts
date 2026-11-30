@@ -4,6 +4,8 @@ import jwt from 'jsonwebtoken';
 import { config } from '../lib/config.js';
 import { prisma } from '../lib/prisma.js';
 import type { Invitation, UnitMember } from '@prisma/client';
+import { refreshTokensService } from '../services/refreshTokensService.js';
+import type { RefreshTokenRejectReason } from '@uav/shared';
 
 vi.mock('../lib/prisma.js', () => ({
   prisma: {
@@ -17,6 +19,10 @@ vi.mock('../lib/prisma.js', () => ({
       findUnique: vi.fn(),
     },
   },
+}));
+
+vi.mock('../services/refreshTokensService.js', () => ({
+  refreshTokensService: vi.fn(),
 }));
 
 let app: AppInstance;
@@ -128,5 +134,63 @@ describe('register route', () => {
     expect(res.statusCode).toBe(409);
     expect(res.json().error).toBe(error);
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+});
+
+describe('refresh route', () => {
+  it('returns 200 with token pair', async () => {
+    vi.mocked(refreshTokensService).mockResolvedValueOnce({
+      status: 'success',
+      accessToken: 'accessToken',
+      refreshToken: 'refreshToken',
+    });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/refresh',
+      body: {
+        refreshToken: 'oldRefreshToken',
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      accessToken: 'accessToken',
+      refreshToken: 'refreshToken',
+    });
+  });
+
+  it('returns 400 for invalid body', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/refresh',
+      body: {},
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(refreshTokensService).not.toHaveBeenCalled();
+    expect(res.json().error).toBe('Validation failed');
+  });
+
+  it.each([
+    ['REFRESH_TOKEN_NOT_FOUND' as RefreshTokenRejectReason['code']],
+    ['REFRESH_TOKEN_IS_EXPIRED' as RefreshTokenRejectReason['code']],
+    ['REFRESH_TOKEN_ALREADY_USED' as RefreshTokenRejectReason['code']],
+  ])('returns 401 for $0', async (code) => {
+    vi.mocked(refreshTokensService).mockResolvedValueOnce({
+      status: 'rejected',
+      code,
+    });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/refresh',
+      body: {
+        refreshToken: 'oldRefreshToken',
+      },
+    });
+
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error).toBe('Invalid or expired refresh token');
   });
 });
