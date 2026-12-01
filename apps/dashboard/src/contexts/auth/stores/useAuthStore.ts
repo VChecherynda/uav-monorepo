@@ -4,9 +4,10 @@ import { persist } from 'zustand/middleware';
 
 type AuthState = {
   token: string | null;
+  refreshToken: string | null;
   user: User | null;
   isHydrated: boolean;
-  setAuth: (token: string, user: User) => void;
+  setAuth: (accessToken: string, refreshToken: string, user: User) => void;
   logout: () => void;
   setHydrated: () => void;
 };
@@ -15,10 +16,12 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       token: null,
+      refreshToken: null,
       user: null,
       isHydrated: false,
-      setAuth: (token, user) => set({ token, user }),
-      logout: () => set({ token: null, user: null }),
+      setAuth: (accessToken, refreshToken, user) =>
+        set({ token: accessToken, refreshToken, user }),
+      logout: () => set({ token: null, refreshToken: null, user: null }),
       setHydrated: () => set({ isHydrated: true }),
     }),
     {

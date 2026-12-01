@@ -15,6 +15,8 @@ import { CODE_LENGTH } from '../lib/generateInvitationCode.js';
 import { canUseInvitation } from '../domain/invitation.js';
 import type { InvitationRejectReason } from '@uav/shared';
 import { refreshTokensService } from '../services/refreshTokensService.js';
+import { generateRefreshToken } from '../lib/generateRefreshToken.js';
+import { hashToken } from '../lib/hashToken.js';
 
 const EmailSchema = z.string().trim().toLowerCase().pipe(z.email());
 const CodeSchema = z
@@ -151,11 +153,26 @@ export async function authRoutes(fastify: FastifyInstance) {
       }
 
       const secret = config.jwtSecret;
-      const token = jwt.sign({ userId: user.id }, secret, { expiresIn: '1h' });
+      const accessToken = jwt.sign({ userId: user.id }, secret, {
+        expiresIn: '1h',
+      });
+
+      const refreshToken = generateRefreshToken();
+
+      await prisma.refreshToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: hashToken(refreshToken),
+          expiresAt: new Date(
+            Date.now() + config.refreshTokenTtlHours * 60 * 60 * 1000,
+          ),
+        },
+      });
 
       return reply.status(200).send({
         user: { id: user.id, email: user.email },
-        token,
+        accessToken,
+        refreshToken,
       });
     },
   );

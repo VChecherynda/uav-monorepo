@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp, type AppInstance } from '../app.js';
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcrypt';
 import { config } from '../lib/config.js';
 import { prisma } from '../lib/prisma.js';
-import type { Invitation, UnitMember } from '@prisma/client';
+import type { Invitation, UnitMember, User } from '@prisma/client';
 import { refreshTokensService } from '../services/refreshTokensService.js';
 import type { RefreshTokenRejectReason } from '@uav/shared';
+import { hashToken } from '../lib/hashToken.js';
 
 vi.mock('../lib/prisma.js', () => ({
   prisma: {
@@ -17,6 +19,9 @@ vi.mock('../lib/prisma.js', () => ({
     },
     invitation: {
       findUnique: vi.fn(),
+    },
+    refreshToken: {
+      create: vi.fn(),
     },
   },
 }));
@@ -134,6 +139,84 @@ describe('register route', () => {
     expect(res.statusCode).toBe(409);
     expect(res.json().error).toBe(error);
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+});
+
+describe('login route', () => {
+  const passwordHash = bcrypt.hashSync('password123', 10);
+
+  it('returns 200 with user and token pair', async () => {
+    const user = {
+      id: 'user1',
+      email: 'demo@uav.test',
+    };
+
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+      ...user,
+      passwordHash,
+    } as User);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      body: {
+        email: 'demo@uav.test',
+        password: 'password123',
+      },
+    });
+
+    const parsedResponse = res.json();
+
+    expect(res.statusCode).toBe(200);
+    expect(parsedResponse).toEqual({
+      user,
+      refreshToken: expect.any(String),
+      accessToken: expect.any(String),
+    });
+    expect(prisma.refreshToken.create).toHaveBeenCalledWith({
+      data: {
+        userId: user.id,
+        expiresAt: expect.any(Date),
+        tokenHash: hashToken(parsedResponse.refreshToken),
+      },
+    });
+  });
+
+  it('returns 400 for invalid body', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      body: {},
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe('Validation failed');
+  });
+
+  it.each([
+    ['unknown email', null],
+    [
+      'wrong password',
+      {
+        id: 'user1',
+        email: 'demo@uav.test',
+        passwordHash,
+      } as User,
+    ],
+  ])('returns 401 for $0', async (label, user) => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(user);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      body: {
+        email: 'demo@uav.test',
+        password: 'fakePassword',
+      },
+    });
+
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error).toBe('Invalid credentials');
   });
 });
 

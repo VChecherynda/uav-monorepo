@@ -20,7 +20,7 @@ export default function LoginPage() {
 
     try {
       const data = await login({ email, password });
-      setAuth(data.token, data.user);
+      setAuth(data.accessToken, data.refreshToken, data.user);
       router.push('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');

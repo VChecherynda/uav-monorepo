@@ -4,7 +4,8 @@ import { UserSchema } from '@uav/shared';
 import { apiFetch } from '@/lib/apiFetch';
 
 const AuthSchema = z.object({
-  token: z.string(),
+  accessToken: z.string(),
+  refreshToken: z.string(),
   user: UserSchema,
 });
 
