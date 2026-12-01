@@ -9,6 +9,7 @@ import { hashToken } from '../lib/hashToken.js';
 import { canUseRefreshToken } from '../domain/refreshToken.js';
 import { generateRefreshToken } from '../lib/generateRefreshToken.js';
 import { buildAccessToken } from '../lib/buildAccessToken.js';
+import { config } from '../lib/config.js';
 
 class RefreshTokenRejectedError extends Error {
   constructor(public reason: Pick<RefreshTokenRejectReason, 'code'>) {
@@ -22,8 +23,6 @@ async function lockRefreshTokenRow(
 ): Promise<void> {
   await tx.$queryRaw`SELECT id FROM "RefreshToken" WHERE "tokenHash"=${tokenHash} FOR UPDATE`;
 }
-
-const REFRESH_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
 export async function refreshTokensService(
   refreshToken: string,
@@ -84,7 +83,9 @@ export async function refreshTokensService(
             tokenHash: newRefreshTokenHash,
             usedAt: null,
             userId: refreshTokenRow.userId,
-            expiresAt: new Date(now.getTime() + REFRESH_TOKEN_TTL_MS),
+            expiresAt: new Date(
+              now.getTime() + config.refreshTokenTtlHours * 60 * 60 * 1000,
+            ),
           },
         });
 
