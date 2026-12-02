@@ -12,14 +12,14 @@ export default function ProtectedLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const token = useAuthStore((s) => s.token);
+  const accessToken = useAuthStore((s) => s.accessToken);
   const isHydrated = useAuthStore((s) => s.isHydrated);
 
   useEffect(() => {
-    if (isHydrated && !token) {
+    if (isHydrated && !accessToken) {
       router.replace('/login');
     }
-  }, [isHydrated, token, router]);
+  }, [isHydrated, accessToken, router]);
 
   if (!isHydrated) {
     return (
@@ -29,7 +29,7 @@ export default function ProtectedLayout({
     );
   }
 
-  if (!token) {
+  if (!accessToken) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
         Redirecting...

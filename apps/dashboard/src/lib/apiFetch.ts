@@ -23,14 +23,14 @@ export class TransportError extends ApiError {}
 export class MalformedResponseError extends ApiError {}
 
 export async function authorizedFetch(path: string, options?: RequestInit) {
-  const token = useAuthStore.getState().token;
+  const accessToken = useAuthStore.getState().accessToken;
 
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       ...(options?.body ? { 'Content-Type': 'application/json' } : {}),
       ...options?.headers,
-      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
     },
   }).catch((cause) => {
     throw new TransportError('Could not reach the server', { cause });

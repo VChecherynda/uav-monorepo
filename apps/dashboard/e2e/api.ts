@@ -8,6 +8,8 @@ export async function buildAuthenticatedApi(path: string) {
 
   return await request.newContext({
     baseURL: 'http://localhost:4000',
-    extraHTTPHeaders: { Authorization: `Bearer ${authStore.state.token}` },
+    extraHTTPHeaders: {
+      Authorization: `Bearer ${authStore.state.accessToken}`,
+    },
   });
 }

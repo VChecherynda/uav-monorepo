@@ -1,9 +1,17 @@
-import { User } from '@uav/shared';
+import { z } from 'zod';
+import { User, UserSchema } from '@uav/shared';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+const AuthStateV0Schema = z.object({
+  token: z.string().nullable(),
+  refreshToken: z.string().nullable(),
+  user: UserSchema.nullable(),
+  isHydrated: z.boolean(),
+});
+
 type AuthState = {
-  token: string | null;
+  accessToken: string | null;
   refreshToken: string | null;
   user: User | null;
   isHydrated: boolean;
@@ -15,19 +23,36 @@ type AuthState = {
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
-      token: null,
+      accessToken: null,
       refreshToken: null,
       user: null,
       isHydrated: false,
       setAuth: (accessToken, refreshToken, user) =>
-        set({ token: accessToken, refreshToken, user }),
-      logout: () => set({ token: null, refreshToken: null, user: null }),
+        set({ accessToken, refreshToken, user }),
+      logout: () => set({ accessToken: null, refreshToken: null, user: null }),
       setHydrated: () => set({ isHydrated: true }),
     }),
     {
       name: 'uav-auth',
+      version: 1,
       onRehydrateStorage: () => (state) => {
         state?.setHydrated();
+      },
+      migrate: (state) => {
+        const result = AuthStateV0Schema.safeParse(state);
+        if (!result.success) {
+          return {
+            accessToken: null,
+            refreshToken: null,
+            user: null,
+          };
+        }
+
+        const { token, ...rest } = result.data;
+        return {
+          ...rest,
+          accessToken: token,
+        };
       },
     },
   ),

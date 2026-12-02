@@ -14,7 +14,7 @@ export function useRealtimeChannel() {
   const [status, setStatus] = useState<WSConnectionStatus>('connecting');
   const [retryTrigger, setRetryTrigger] = useState(0);
 
-  const token = useAuthStore((s) => s.token);
+  const accessToken = useAuthStore((s) => s.accessToken);
 
   const wsRef = useRef<WebSocket | null>(null);
   const heartbeatTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -37,11 +37,11 @@ export function useRealtimeChannel() {
     }
 
     function connect() {
-      if (!token) {
+      if (!accessToken) {
         return;
       }
 
-      const wsURL = `${WS_URL}?token=${encodeURIComponent(token)}`;
+      const wsURL = `${WS_URL}?token=${encodeURIComponent(accessToken)}`;
       const ws = new WebSocket(wsURL);
 
       wsRef.current = ws;
@@ -111,7 +111,7 @@ export function useRealtimeChannel() {
 
       wsRef.current?.close();
     };
-  }, [token, retryTrigger]);
+  }, [accessToken, retryTrigger]);
 
   const reconnect = () => {
     retryRef.current = 0;
