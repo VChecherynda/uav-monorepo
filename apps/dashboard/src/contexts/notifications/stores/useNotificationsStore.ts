@@ -55,7 +55,7 @@ export const useNotificationsStore = create<NotificationStore>((set) => ({
 }));
 
 useAuthStore.subscribe((state, prev) => {
-  if (prev.accessToken !== state.accessToken) {
+  if (prev.user?.id !== state.user?.id) {
     useNotificationsStore.getState().clearAll();
   }
 });
