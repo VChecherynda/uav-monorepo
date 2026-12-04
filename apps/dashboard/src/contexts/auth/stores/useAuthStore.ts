@@ -60,3 +60,11 @@ export const useAuthStore = create<AuthState>()(
     },
   ),
 );
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'uav-auth') {
+      useAuthStore.persist.rehydrate();
+    }
+  });
+}
