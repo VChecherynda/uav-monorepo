@@ -22,10 +22,55 @@ export class ResponseError extends ApiError {
 export class TransportError extends ApiError {}
 export class MalformedResponseError extends ApiError {}
 
-export async function authorizedFetch(path: string, options?: RequestInit) {
-  const accessToken = useAuthStore.getState().accessToken;
+const TokenPairSchema = z.object({
+  accessToken: z.string(),
+  refreshToken: z.string(),
+});
 
-  const response = await fetch(`${API_URL}${path}`, {
+let pendingRefresh: Promise<void> | null = null;
+
+async function refreshTokenPair() {
+  const refreshToken = useAuthStore.getState().refreshToken;
+
+  const response = await fetch(`${API_URL}/auth/refresh`, {
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    method: 'POST',
+    body: JSON.stringify({ refreshToken }),
+  }).catch((cause) => {
+    throw new TransportError('Could not reach the server', { cause });
+  });
+
+  if (response.status === 401) {
+    useAuthStore.getState().logout();
+  }
+
+  if (response.status === 200) {
+    let result = null;
+
+    try {
+      const data = await response.json();
+      result = TokenPairSchema.parse(data);
+    } catch (cause) {
+      throw new MalformedResponseError('Server sent a malformed response', {
+        cause,
+      });
+    }
+
+    const { accessToken: newAccessToken, refreshToken: newRefreshToken } =
+      result;
+
+    useAuthStore.getState().setTokenPair(newAccessToken, newRefreshToken);
+  }
+}
+
+async function fetchOnce(
+  path: string,
+  accessToken: string | null,
+  options?: RequestInit,
+) {
+  return await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       ...(options?.body ? { 'Content-Type': 'application/json' } : {}),
@@ -35,9 +80,32 @@ export async function authorizedFetch(path: string, options?: RequestInit) {
   }).catch((cause) => {
     throw new TransportError('Could not reach the server', { cause });
   });
+}
+
+export async function authorizedFetch(path: string, options?: RequestInit) {
+  const accessToken = useAuthStore.getState().accessToken;
+
+  const response = await fetchOnce(path, accessToken, options);
 
   if (response.status === 401) {
-    useAuthStore.getState().logout();
+    if (pendingRefresh === null) {
+      pendingRefresh = refreshTokenPair();
+    }
+    try {
+      await pendingRefresh;
+    } finally {
+      pendingRefresh = null;
+    }
+
+    const newAccessToken = useAuthStore.getState().accessToken;
+    if (newAccessToken) {
+      const retryResponse = await fetchOnce(path, newAccessToken, options);
+      if (retryResponse.status === 401) {
+        useAuthStore.getState().logout();
+      }
+
+      return retryResponse;
+    }
   }
 
   return response;
