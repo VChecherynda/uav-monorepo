@@ -1,0 +1,47 @@
+import { describe, it, vi, expect } from 'vitest';
+import { authorizedFetch } from './apiFetch';
+import { useAuthStore } from '@/contexts/auth';
+
+describe('apiFetch', () => {
+  it('sends 1 refresh request for 2 concurrent 401', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (url, options) => {
+        const authorization = new Headers(options?.headers).get(
+          'Authorization',
+        );
+
+        if (String(url).endsWith('/drones') && authorization === 'Bearer A1') {
+          return new Response(null, { status: 401 });
+        }
+
+        if (String(url).endsWith('/auth/refresh')) {
+          return new Response(
+            JSON.stringify({
+              accessToken: 'A2',
+              refreshToken: 'R2',
+            }),
+            { status: 200 },
+          );
+        }
+
+        if (String(url).endsWith('/drones') && authorization === 'Bearer A2') {
+          return new Response(null, { status: 200 });
+        }
+
+        return new Response(null, { status: 404 });
+      });
+
+    useAuthStore.setState({
+      accessToken: 'A1',
+      refreshToken: 'R1',
+    });
+
+    await Promise.all([authorizedFetch('/drones'), authorizedFetch('/drones')]);
+
+    expect(
+      fetchSpy.mock.calls.filter((c) => String(c[0]).endsWith('/auth/refresh'))
+        .length,
+    ).toBe(1);
+  });
+});
