@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    restoreMocks: true,
     globals: true,
     coverage: {
       provider: 'v8',
