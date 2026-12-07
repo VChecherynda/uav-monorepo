@@ -65,6 +65,17 @@ async function refreshTokenPair() {
   }
 }
 
+export async function refreshTokenPairOnce() {
+  if (pendingRefresh === null) {
+    pendingRefresh = refreshTokenPair();
+  }
+  try {
+    await pendingRefresh;
+  } finally {
+    pendingRefresh = null;
+  }
+}
+
 async function fetchOnce(
   path: string,
   accessToken: string | null,
@@ -88,14 +99,7 @@ export async function authorizedFetch(path: string, options?: RequestInit) {
   const response = await fetchOnce(path, accessToken, options);
 
   if (response.status === 401) {
-    if (pendingRefresh === null) {
-      pendingRefresh = refreshTokenPair();
-    }
-    try {
-      await pendingRefresh;
-    } finally {
-      pendingRefresh = null;
-    }
+    await refreshTokenPairOnce();
 
     const newAccessToken = useAuthStore.getState().accessToken;
     if (newAccessToken) {

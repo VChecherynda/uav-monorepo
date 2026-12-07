@@ -43,5 +43,10 @@ describe('apiFetch', () => {
       fetchSpy.mock.calls.filter((c) => String(c[0]).endsWith('/auth/refresh'))
         .length,
     ).toBe(1);
+    expect(
+      fetchSpy.mock.calls.filter(
+        (c) => new Headers(c[1]?.headers).get('Authorization') === 'Bearer A2',
+      ).length,
+    ).toBe(2);
   });
 });
