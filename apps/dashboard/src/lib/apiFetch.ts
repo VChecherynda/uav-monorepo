@@ -132,12 +132,7 @@ export async function fetchOutcome<T>(
   }
 }
 
-export async function apiFetch<T>(
-  path: string,
-  options?: RequestInit,
-): Promise<T> {
-  const response = await authorizedFetch(path, options);
-
+async function parseResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const error = await response
       .json()
@@ -156,4 +151,20 @@ export async function apiFetch<T>(
       cause,
     });
   });
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options?: RequestInit,
+): Promise<T> {
+  const response = await authorizedFetch(path, options);
+  return await parseResponse(response);
+}
+
+export async function publicApiFetch<T>(
+  path: string,
+  options?: RequestInit,
+): Promise<T> {
+  const response = await fetchOnce(path, null, options);
+  return await parseResponse(response);
 }
