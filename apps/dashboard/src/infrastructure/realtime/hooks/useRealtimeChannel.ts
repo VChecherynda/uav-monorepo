@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '@/contexts/auth';
 import type { WSConnectionStatus, WSMessage } from '@uav/shared';
 import { routeMessage } from '../lib/routeMessage';
+import { refreshTokenPairOnce } from '@/lib/apiFetch';
 
 const WS_URL =
   process.env.NEXT_PUBLIC_WS_URL ?? 'ws://localhost:4000/ws/drones';
@@ -10,11 +11,25 @@ const MAX_RETRY_DELAY = 16000;
 const HEARTBEAT_TIMEOUT_MS = 6000;
 const RECONNECT_WINDOW_MS = 60_000;
 
+function parseAccessTokenExpiresAt(accessToken: string): Date {
+  const payload = accessToken.split('.')[1];
+
+  if (!payload) {
+    throw new Error('Payload is empty');
+  }
+
+  const formatted = payload.replaceAll('-', '+').replaceAll('_', '/');
+  const decoded = atob(formatted);
+  const parsed = JSON.parse(decoded) as { exp: number };
+
+  return new Date(parsed.exp * 1000);
+}
+
 export function useRealtimeChannel() {
   const [status, setStatus] = useState<WSConnectionStatus>('connecting');
   const [retryTrigger, setRetryTrigger] = useState(0);
 
-  const accessToken = useAuthStore((s) => s.accessToken);
+  const userId = useAuthStore((s) => s.user?.id);
 
   const wsRef = useRef<WebSocket | null>(null);
   const heartbeatTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -36,9 +51,51 @@ export function useRealtimeChannel() {
       }, HEARTBEAT_TIMEOUT_MS);
     }
 
-    function connect() {
+    function backOffBeforeConnect() {
+      setStatus('reconnecting');
+
+      if (disconnectedAtRef.current === null) {
+        disconnectedAtRef.current = Date.now();
+      }
+
+      if (Date.now() - disconnectedAtRef.current > RECONNECT_WINDOW_MS) {
+        setStatus('lost');
+        return;
+      }
+
+      const delay = Math.min(1000 * 2 ** retryRef.current, MAX_RETRY_DELAY);
+      retryRef.current++;
+
+      retryTimerRef.current = setTimeout(connect, delay);
+    }
+
+    async function connect() {
+      let accessToken = useAuthStore.getState().accessToken;
+      const now = new Date();
+
       if (!accessToken) {
         return;
+      }
+
+      if (parseAccessTokenExpiresAt(accessToken) < now) {
+        try {
+          await refreshTokenPairOnce();
+        } catch {
+          if (cancelled) {
+            return;
+          }
+          backOffBeforeConnect();
+          return;
+        }
+
+        if (cancelled) {
+          return;
+        }
+
+        accessToken = useAuthStore.getState().accessToken;
+        if (!accessToken) {
+          return;
+        }
       }
 
       const wsURL = `${WS_URL}?token=${encodeURIComponent(accessToken)}`;
@@ -69,26 +126,12 @@ export function useRealtimeChannel() {
         if (cancelled) return;
         console.log('[WS] close', event.code, event.reason);
 
+        backOffBeforeConnect();
+
         if (heartbeatTimerRef.current) {
           clearTimeout(heartbeatTimerRef.current);
           heartbeatTimerRef.current = null;
         }
-
-        setStatus('reconnecting');
-
-        if (disconnectedAtRef.current === null) {
-          disconnectedAtRef.current = Date.now();
-        }
-
-        if (Date.now() - disconnectedAtRef.current > RECONNECT_WINDOW_MS) {
-          setStatus('lost');
-          return;
-        }
-
-        const delay = Math.min(1000 * 2 ** retryRef.current, MAX_RETRY_DELAY);
-        retryRef.current++;
-
-        retryTimerRef.current = setTimeout(connect, delay);
       };
 
       ws.onerror = () => ws.close();
@@ -111,7 +154,7 @@ export function useRealtimeChannel() {
 
       wsRef.current?.close();
     };
-  }, [accessToken, retryTrigger]);
+  }, [userId, retryTrigger]);
 
   const reconnect = () => {
     retryRef.current = 0;

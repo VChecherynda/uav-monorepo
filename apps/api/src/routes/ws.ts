@@ -8,8 +8,13 @@ import {
 } from '../lib/auth.js';
 
 const HEARTBEAT_INTERVAL_MS = 10_000;
+const WS_CLOSE_CODE_ACCESS_TOKEN_EXPIRED = 4401;
 
-type ClientState = { unitId: string; isAlive: boolean };
+type ClientState = {
+  unitId: string;
+  isAlive: boolean;
+  accessTokenExpiresAt: Date;
+};
 
 const clientUnits = new Map<WebSocket, ClientState>();
 
@@ -19,9 +24,16 @@ export const hasClients = () => {
 
 export const startHeartbeat = () => {
   return setInterval(() => {
+    const now = new Date();
+
     for (const [client, state] of clientUnits) {
       if (state.isAlive === false) {
         client.terminate();
+      } else if (state.accessTokenExpiresAt < now) {
+        client.close(
+          WS_CLOSE_CODE_ACCESS_TOKEN_EXPIRED,
+          'Access token is expired',
+        );
       } else {
         state.isAlive = false;
         client.ping();
@@ -36,7 +48,18 @@ export async function wsRoutes(app: FastifyInstance) {
     { preHandler: [authenticateWs, authenticateUnitMember], websocket: true },
     (socket, req) => {
       const actor = requireActor(req);
-      clientUnits.set(socket, { unitId: actor.unitId, isAlive: true });
+
+      if (!req.accessTokenExpiresAt) {
+        throw new Error(
+          'accessTokenExpiresAt is missing: authenticateWs must run first',
+        );
+      }
+
+      clientUnits.set(socket, {
+        unitId: actor.unitId,
+        isAlive: true,
+        accessTokenExpiresAt: req.accessTokenExpiresAt,
+      });
 
       socket.on('close', () => {
         app.log.info('WS client disconnected');

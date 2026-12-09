@@ -37,7 +37,11 @@ export async function authenticateWs(req: FastifyRequest, reply: FastifyReply) {
   }
 
   try {
-    const payload = jwt.verify(token, secret) as { userId: string };
+    const payload = jwt.verify(token, secret) as {
+      userId: string;
+      exp: number;
+    };
+    req.accessTokenExpiresAt = new Date(payload.exp * 1000);
     req.userId = payload.userId;
   } catch (e) {
     return reply.status(401).send({ error: 'Invalid or expired token' });

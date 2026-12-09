@@ -5,5 +5,6 @@ declare module 'fastify' {
     userId?: string;
     unitId?: string;
     unitRole?: UnitRole;
+    accessTokenExpiresAt?: Date;
   }
 }
