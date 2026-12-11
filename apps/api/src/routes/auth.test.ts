@@ -6,6 +6,7 @@ import { config } from '../lib/config.js';
 import { prisma } from '../lib/prisma.js';
 import type { Invitation, UnitMember, User } from '@prisma/client';
 import { refreshTokensService } from '../services/refreshTokensService.js';
+import { logoutUserService } from '../services/logoutUserService.js';
 import type { RefreshTokenRejectReason } from '@uav/shared';
 import { hashToken } from '../lib/hashToken.js';
 
@@ -28,6 +29,10 @@ vi.mock('../lib/prisma.js', () => ({
 
 vi.mock('../services/refreshTokensService.js', () => ({
   refreshTokensService: vi.fn(),
+}));
+
+vi.mock('../services/logoutUserService.js', () => ({
+  logoutUserService: vi.fn(),
 }));
 
 let app: AppInstance;
@@ -275,5 +280,54 @@ describe('refresh route', () => {
 
     expect(res.statusCode).toBe(401);
     expect(res.json().error).toBe('Invalid or expired refresh token');
+  });
+});
+
+describe('logout route', () => {
+  it('returns 204 when service succeeds', async () => {
+    vi.mocked(logoutUserService).mockResolvedValueOnce({
+      status: 'success',
+    });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/logout',
+      body: {
+        refreshToken: 'refreshToken',
+      },
+    });
+
+    expect(res.statusCode).toBe(204);
+    expect(res.body).toBe('');
+  });
+
+  it('returns 204 when service rejects', async () => {
+    vi.mocked(logoutUserService).mockResolvedValueOnce({
+      status: 'rejected',
+      code: 'REFRESH_TOKEN_NOT_FOUND',
+    });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/logout',
+      body: {
+        refreshToken: 'refreshToken',
+      },
+    });
+
+    expect(res.statusCode).toBe(204);
+    expect(res.body).toBe('');
+  });
+
+  it('returns 400 for invalid body', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/logout',
+      body: {},
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(logoutUserService).not.toHaveBeenCalled();
+    expect(res.json().error).toBe('Validation failed');
   });
 });

@@ -146,6 +146,10 @@ async function parseResponse<T>(response: Response): Promise<T> {
     );
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return response.json().catch((cause) => {
     throw new MalformedResponseError('Server sent a malformed response', {
       cause,

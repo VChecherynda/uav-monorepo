@@ -17,6 +17,7 @@ import type { InvitationRejectReason } from '@uav/shared';
 import { refreshTokensService } from '../services/refreshTokensService.js';
 import { generateRefreshToken } from '../lib/generateRefreshToken.js';
 import { hashToken } from '../lib/hashToken.js';
+import { logoutUserService } from '../services/logoutUserService.js';
 
 const EmailSchema = z.string().trim().toLowerCase().pipe(z.email());
 const CodeSchema = z
@@ -37,6 +38,10 @@ const LoginSchema = z.object({
 });
 
 const RefreshSchema = z.object({
+  refreshToken: z.string(),
+});
+
+const LogoutSchema = z.object({
   refreshToken: z.string(),
 });
 
@@ -215,5 +220,25 @@ export async function authRoutes(fastify: FastifyInstance) {
       accessToken: next.accessToken,
       refreshToken: next.refreshToken,
     });
+  });
+
+  fastify.post('/auth/logout', async (req, reply) => {
+    const result = LogoutSchema.safeParse(req.body);
+
+    if (!result.success) {
+      return reply.status(400).send({
+        error: 'Validation failed',
+        details: z.flattenError(result.error),
+      });
+    }
+
+    const { refreshToken } = result.data;
+
+    const next = await logoutUserService(refreshToken);
+    if (next.status === 'rejected') {
+      req.log.info({ code: next.code }, 'Logout with unknown refresh token');
+    }
+
+    return reply.status(204).send();
   });
 }

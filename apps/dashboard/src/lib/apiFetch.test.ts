@@ -1,5 +1,5 @@
 import { describe, it, vi, expect } from 'vitest';
-import { authorizedFetch } from './apiFetch';
+import { authorizedFetch, publicApiFetch } from './apiFetch';
 import { useAuthStore } from '@/contexts/auth';
 
 describe('apiFetch', () => {
@@ -48,5 +48,17 @@ describe('apiFetch', () => {
         (c) => new Headers(c[1]?.headers).get('Authorization') === 'Bearer A2',
       ).length,
     ).toBe(2);
+  });
+});
+
+describe('publicApiFetch', () => {
+  it('returns undefined on 204 response', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () => new Response(null, { status: 204 }),
+    );
+
+    const result = await publicApiFetch('/auth/logout');
+
+    expect(result).toBe(undefined);
   });
 });

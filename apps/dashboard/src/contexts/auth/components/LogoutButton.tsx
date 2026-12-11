@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/contexts/auth/stores/useAuthStore';
+import { logoutUser } from '@/contexts/auth/api/logout';
 
 export function LogoutButton() {
   const router = useRouter();
@@ -9,6 +10,12 @@ export function LogoutButton() {
   const user = useAuthStore((s) => s.user);
 
   const handleLogout = () => {
+    const refreshToken = useAuthStore.getState().refreshToken;
+    if (refreshToken) {
+      logoutUser(refreshToken).catch((e) =>
+        console.error('Logout request failed', e),
+      );
+    }
     logout();
     router.replace('/login');
   };
