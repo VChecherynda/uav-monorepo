@@ -2,7 +2,6 @@ import type { FastifyInstance } from 'fastify';
 import bcrypt from 'bcrypt';
 import { prisma } from '../lib/prisma.js';
 import { z } from 'zod';
-import jwt from 'jsonwebtoken';
 import { Prisma } from '@prisma/client';
 import rateLimit from '@fastify/rate-limit';
 import { config } from '../lib/config.js';
@@ -18,6 +17,7 @@ import { refreshTokensService } from '../services/refreshTokensService.js';
 import { generateRefreshToken } from '../lib/generateRefreshToken.js';
 import { hashToken } from '../lib/hashToken.js';
 import { logoutUserService } from '../services/logoutUserService.js';
+import { buildAccessToken } from '../lib/buildAccessToken.js';
 
 const EmailSchema = z.string().trim().toLowerCase().pipe(z.email());
 const CodeSchema = z
@@ -157,11 +157,7 @@ export async function authRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const secret = config.jwtSecret;
-      const accessToken = jwt.sign({ userId: user.id }, secret, {
-        expiresIn: '1h',
-      });
-
+      const accessToken = buildAccessToken(user.id);
       const refreshToken = generateRefreshToken();
 
       await prisma.refreshToken.create({

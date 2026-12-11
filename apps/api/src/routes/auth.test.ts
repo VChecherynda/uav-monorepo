@@ -187,6 +187,38 @@ describe('login route', () => {
     });
   });
 
+  it('returns access token with lifetime of 300 seconds', async () => {
+    const user = {
+      id: 'user1',
+      email: 'demo@uav.test',
+    };
+
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+      ...user,
+      passwordHash,
+    } as User);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      body: {
+        email: 'demo@uav.test',
+        password: 'password123',
+      },
+    });
+
+    const parsedResponse = res.json();
+    const payload = jwt.verify(
+      parsedResponse.accessToken,
+      config.jwtSecret,
+    ) as {
+      exp: number;
+      iat: number;
+    };
+
+    expect(payload.exp - payload.iat).toBe(300);
+  });
+
   it('returns 400 for invalid body', async () => {
     const res = await app.inject({
       method: 'POST',
