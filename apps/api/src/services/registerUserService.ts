@@ -28,6 +28,16 @@ export async function registerUserService(
     where: { code },
   });
 
+  if (!invitation) {
+    return {
+      status: 'rejected',
+      reason: {
+        code: 'INVITATION_NOT_FOUND',
+        message: 'Invitation not found',
+      },
+    };
+  }
+
   const next = canUseInvitation(invitation, now);
   if (next.status === 'rejected') {
     return next;

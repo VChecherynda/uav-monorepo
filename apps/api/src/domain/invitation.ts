@@ -1,11 +1,8 @@
 import type { Invitation } from '@prisma/client';
-import type {
-  InvitationConflictReason,
-  InvitationNotFoundReason,
-} from '@uav/shared';
+import type { InvitationConflictReason } from '@uav/shared';
 
 export const canUseInvitation = (
-  invitation: Pick<Invitation, 'expiresAt' | 'usedAt'> | null,
+  invitation: Pick<Invitation, 'expiresAt' | 'usedAt'>,
   now: Date,
 ):
   | {
@@ -13,18 +10,8 @@ export const canUseInvitation = (
     }
   | {
       status: 'rejected';
-      reason: InvitationConflictReason | InvitationNotFoundReason;
+      reason: InvitationConflictReason;
     } => {
-  if (invitation === null) {
-    return {
-      status: 'rejected',
-      reason: {
-        code: 'INVITATION_NOT_FOUND',
-        message: 'Invitation not found',
-      },
-    };
-  }
-
   const { expiresAt, usedAt } = invitation;
 
   if (expiresAt < now) {

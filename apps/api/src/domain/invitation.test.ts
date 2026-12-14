@@ -17,7 +17,6 @@ describe('canUseInvitation', () => {
   });
 
   it.each([
-    [null, { code: 'INVITATION_NOT_FOUND', message: 'Invitation not found' }],
     [
       { expiresAt: past, usedAt: null },
       { code: 'INVITATION_IS_EXPIRED', message: 'Invitation is expired' },
