@@ -12,9 +12,9 @@ import {
 import { CODE_LENGTH } from '../lib/generateInvitationCode.js';
 import { refreshTokensService } from '../services/refreshTokensService.js';
 import {
-  registerUserService,
-  type RegisterUserRejectReason,
-} from '../services/registerUserService.js';
+  registerMemberService,
+  type RegisterMemberRejectReason,
+} from '../services/registerMemberService.js';
 import { generateRefreshToken } from '../lib/generateRefreshToken.js';
 import { hashToken } from '../lib/hashToken.js';
 import { logoutUserService } from '../services/logoutUserService.js';
@@ -49,7 +49,7 @@ const LogoutSchema = z.object({
 const MAX_REGISTER_ATTEMPTS = 36;
 const MAX_LOGIN_ATTEMPTS = 24;
 
-function statusFor(reason: RegisterUserRejectReason): number {
+function statusFor(reason: RegisterMemberRejectReason): number {
   if (reason.code === 'INVITATION_NOT_FOUND') {
     return 404;
   }
@@ -80,7 +80,7 @@ export async function authRoutes(fastify: FastifyInstance) {
       const { email, password, code } = result.data;
       const now = new Date();
 
-      const next = await registerUserService(email, password, code, now);
+      const next = await registerMemberService(email, password, code, now);
       if (next.status === 'rejected') {
         return reply.status(statusFor(next.reason)).send({
           error: next.reason.message,

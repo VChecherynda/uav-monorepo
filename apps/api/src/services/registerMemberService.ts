@@ -4,26 +4,26 @@ import { canUseInvitation } from '../domain/invitation.js';
 import type { InvitationRejectReason, User } from '@uav/shared';
 import { Prisma } from '@prisma/client';
 
-export type RegisterUserRejectReason =
+export type RegisterMemberRejectReason =
   | {
       code: 'EMAIL_ALREADY_REGISTERED';
       message: string;
     }
   | InvitationRejectReason;
 
-type RegisterUserResult =
+type RegisterMemberResult =
   | { status: 'success'; user: User }
   | {
       status: 'rejected';
-      reason: RegisterUserRejectReason;
+      reason: RegisterMemberRejectReason;
     };
 
-export async function registerUserService(
+export async function registerMemberService(
   email: string,
   password: string,
   code: string,
   now: Date,
-): Promise<RegisterUserResult> {
+): Promise<RegisterMemberResult> {
   const invitation = await prisma.invitation.findUnique({
     where: { code },
   });
@@ -61,7 +61,7 @@ export async function registerUserService(
 
   try {
     const result = await prisma.$transaction(
-      async (tx): Promise<RegisterUserResult> => {
+      async (tx): Promise<RegisterMemberResult> => {
         const user = await tx.user.create({
           data: { email, passwordHash },
           select: { id: true, email: true, createdAt: true },
