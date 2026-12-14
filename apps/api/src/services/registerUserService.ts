@@ -60,12 +60,37 @@ export async function registerUserService(
   const passwordHash = await bcrypt.hash(password, 10);
 
   try {
-    const user = await prisma.user.create({
-      data: { email, passwordHash },
-      select: { id: true, email: true, createdAt: true },
-    });
+    const result = await prisma.$transaction(
+      async (tx): Promise<RegisterUserResult> => {
+        const user = await tx.user.create({
+          data: { email, passwordHash },
+          select: { id: true, email: true, createdAt: true },
+        });
 
-    return { status: 'success', user };
+        const { unitId, unitRole } = invitation;
+
+        await tx.unitMember.create({
+          data: {
+            unitId,
+            unitRole,
+            userId: user.id,
+          },
+        });
+
+        await tx.invitation.update({
+          where: {
+            code,
+          },
+          data: {
+            usedAt: now,
+          },
+        });
+
+        return { status: 'success', user };
+      },
+    );
+
+    return result;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       // P2002 -specific prisma error «Unique constraint failed»
