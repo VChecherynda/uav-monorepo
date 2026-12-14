@@ -2,7 +2,6 @@ import type { FastifyInstance } from 'fastify';
 import bcrypt from 'bcrypt';
 import { prisma } from '../lib/prisma.js';
 import { z } from 'zod';
-import { Prisma } from '@prisma/client';
 import rateLimit from '@fastify/rate-limit';
 import { config } from '../lib/config.js';
 import {
@@ -11,9 +10,11 @@ import {
   requireActor,
 } from '../lib/auth.js';
 import { CODE_LENGTH } from '../lib/generateInvitationCode.js';
-import { canUseInvitation } from '../domain/invitation.js';
-import type { InvitationRejectReason } from '@uav/shared';
 import { refreshTokensService } from '../services/refreshTokensService.js';
+import {
+  registerUserService,
+  type RegisterUserRejectReason,
+} from '../services/registerUserService.js';
 import { generateRefreshToken } from '../lib/generateRefreshToken.js';
 import { hashToken } from '../lib/hashToken.js';
 import { logoutUserService } from '../services/logoutUserService.js';
@@ -48,7 +49,7 @@ const LogoutSchema = z.object({
 const MAX_REGISTER_ATTEMPTS = 36;
 const MAX_LOGIN_ATTEMPTS = 24;
 
-function statusFor(reason: InvitationRejectReason): number {
+function statusFor(reason: RegisterUserRejectReason): number {
   if (reason.code === 'INVITATION_NOT_FOUND') {
     return 404;
   }
@@ -77,49 +78,18 @@ export async function authRoutes(fastify: FastifyInstance) {
       }
 
       const { email, password, code } = result.data;
+      const now = new Date();
 
-      const invitation = await prisma.invitation.findUnique({
-        where: { code },
-      });
-
-      const next = canUseInvitation(invitation, new Date());
+      const next = await registerUserService(email, password, code, now);
       if (next.status === 'rejected') {
-        return reply
-          .status(statusFor(next.reason))
-          .send({ error: next.reason.message });
+        return reply.status(statusFor(next.reason)).send({
+          error: next.reason.message,
+        });
       }
 
-      const existing = await prisma.user.findUnique({
-        where: { email },
+      return reply.status(201).send({
+        user: next.user,
       });
-
-      if (existing) {
-        return reply.status(409).send({
-          error: 'Email already registered',
-        });
-      }
-
-      const passwordHash = await bcrypt.hash(password, 10);
-
-      try {
-        const user = await prisma.user.create({
-          data: { email, passwordHash },
-          select: { id: true, email: true, createdAt: true },
-        });
-
-        return reply.status(201).send({ user });
-      } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError) {
-          // P2002 -specific prisma error «Unique constraint failed»
-          if (error.code === 'P2002') {
-            return reply.status(409).send({
-              error: 'Email already registered',
-            });
-          }
-        }
-
-        throw error;
-      }
     },
   );
 

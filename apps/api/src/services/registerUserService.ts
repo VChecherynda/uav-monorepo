@@ -1,0 +1,75 @@
+import bcrypt from 'bcrypt';
+import { prisma } from '../lib/prisma.js';
+import { canUseInvitation } from '../domain/invitation.js';
+import type { InvitationRejectReason, User } from '@uav/shared';
+import { Prisma } from '@prisma/client';
+
+export type RegisterUserRejectReason =
+  | {
+      code: 'EMAIL_ALREADY_REGISTERED';
+      message: string;
+    }
+  | InvitationRejectReason;
+
+type RegisterUserResult =
+  | { status: 'success'; user: User }
+  | {
+      status: 'rejected';
+      reason: RegisterUserRejectReason;
+    };
+
+export async function registerUserService(
+  email: string,
+  password: string,
+  code: string,
+  now: Date,
+): Promise<RegisterUserResult> {
+  const invitation = await prisma.invitation.findUnique({
+    where: { code },
+  });
+
+  const next = canUseInvitation(invitation, now);
+  if (next.status === 'rejected') {
+    return next;
+  }
+
+  const existing = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (existing) {
+    return {
+      status: 'rejected',
+      reason: {
+        code: 'EMAIL_ALREADY_REGISTERED',
+        message: 'Email already registered',
+      },
+    };
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  try {
+    const user = await prisma.user.create({
+      data: { email, passwordHash },
+      select: { id: true, email: true, createdAt: true },
+    });
+
+    return { status: 'success', user };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      // P2002 -specific prisma error «Unique constraint failed»
+      if (error.code === 'P2002') {
+        return {
+          status: 'rejected',
+          reason: {
+            code: 'EMAIL_ALREADY_REGISTERED',
+            message: 'Email already registered',
+          },
+        };
+      }
+    }
+
+    throw error;
+  }
+}
