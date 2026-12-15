@@ -4,8 +4,12 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import { config } from '../lib/config.js';
 import { prisma } from '../lib/prisma.js';
-import type { Invitation, UnitMember, User } from '@prisma/client';
+import type { UnitMember, User } from '@prisma/client';
 import { refreshTokensService } from '../services/refreshTokensService.js';
+import {
+  registerMemberService,
+  type RegisterMemberRejectReason,
+} from '../services/registerMemberService.js';
 import { logoutUserService } from '../services/logoutUserService.js';
 import type { RefreshTokenRejectReason } from '@uav/shared';
 import { hashToken } from '../lib/hashToken.js';
@@ -18,9 +22,6 @@ vi.mock('../lib/prisma.js', () => ({
     unitMember: {
       findUnique: vi.fn(),
     },
-    invitation: {
-      findUnique: vi.fn(),
-    },
     refreshToken: {
       create: vi.fn(),
     },
@@ -29,6 +30,10 @@ vi.mock('../lib/prisma.js', () => ({
 
 vi.mock('../services/refreshTokensService.js', () => ({
   refreshTokensService: vi.fn(),
+}));
+
+vi.mock('../services/registerMemberService.js', () => ({
+  registerMemberService: vi.fn(),
 }));
 
 vi.mock('../services/logoutUserService.js', () => ({
@@ -97,13 +102,40 @@ describe('auth me route', () => {
 });
 
 describe('register route', () => {
-  const presentMS = Date.now();
-  const present = new Date(presentMS);
-  const past = new Date(presentMS - 10000);
-  const future = new Date(presentMS + 10000);
+  it('returns 201 when service succeeds', async () => {
+    vi.mocked(registerMemberService).mockResolvedValueOnce({
+      status: 'success',
+      user: {
+        id: 'U1',
+        email: 'demo@uav.test',
+      },
+    });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      body: {
+        email: 'demo@uav.test',
+        password: '12345678',
+        code: 'code1234',
+      },
+    });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.json().user).toEqual({
+      id: 'U1',
+      email: 'demo@uav.test',
+    });
+  });
 
   it("returns 404 when invitation doesn't exist", async () => {
-    vi.mocked(prisma.invitation.findUnique).mockResolvedValueOnce(null);
+    vi.mocked(registerMemberService).mockResolvedValueOnce({
+      status: 'rejected',
+      reason: {
+        code: 'INVITATION_NOT_FOUND',
+        message: 'Invitation not found',
+      },
+    });
 
     const res = await app.inject({
       method: 'POST',
@@ -117,19 +149,32 @@ describe('register route', () => {
 
     expect(res.statusCode).toBe(404);
     expect(res.json().error).toBe('Invitation not found');
-    expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
 
   it.each([
-    [{ expiresAt: past, usedAt: null }, 'Invitation is expired'],
     [
-      { expiresAt: future, usedAt: present },
-      'Invitation has already been used',
+      {
+        code: 'INVITATION_IS_EXPIRED',
+        message: 'Invitation is expired',
+      } as RegisterMemberRejectReason,
     ],
-  ])('returns 409 with reason $1', async (invitation, error) => {
-    vi.mocked(prisma.invitation.findUnique).mockResolvedValueOnce(
-      invitation as Invitation,
-    );
+    [
+      {
+        code: 'INVITATION_ALREADY_USED',
+        message: 'Invitation has already been used',
+      } as RegisterMemberRejectReason,
+    ],
+    [
+      {
+        code: 'EMAIL_ALREADY_REGISTERED',
+        message: 'Email already registered',
+      } as RegisterMemberRejectReason,
+    ],
+  ])('returns 409 with reason $code', async (reason) => {
+    vi.mocked(registerMemberService).mockResolvedValueOnce({
+      status: 'rejected',
+      reason,
+    });
 
     const res = await app.inject({
       method: 'POST',
@@ -142,8 +187,19 @@ describe('register route', () => {
     });
 
     expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe(error);
-    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(res.json().error).toBe(reason.message);
+  });
+
+  it('returns 400 for invalid body', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      body: {},
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe('Validation failed');
+    expect(registerMemberService).not.toHaveBeenCalled();
   });
 });
 
