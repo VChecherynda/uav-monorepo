@@ -64,7 +64,7 @@ export async function registerMemberService(
       async (tx): Promise<RegisterMemberResult> => {
         const user = await tx.user.create({
           data: { email, passwordHash },
-          select: { id: true, email: true, createdAt: true },
+          select: { id: true, email: true },
         });
 
         const { unitId, unitRole } = invitation;
