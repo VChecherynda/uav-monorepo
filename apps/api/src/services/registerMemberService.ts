@@ -18,6 +18,13 @@ type RegisterMemberResult =
       reason: RegisterMemberRejectReason;
     };
 
+async function lockInvitationRow(
+  tx: Prisma.TransactionClient,
+  code: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM "Invitation" WHERE "code"=${code} FOR UPDATE`;
+}
+
 export async function registerMemberService(
   email: string,
   password: string,
@@ -62,12 +69,33 @@ export async function registerMemberService(
   try {
     const result = await prisma.$transaction(
       async (tx): Promise<RegisterMemberResult> => {
+        await lockInvitationRow(tx, code);
+
+        const lockedInvitation = await tx.invitation.findUnique({
+          where: { code },
+        });
+
+        if (!lockedInvitation) {
+          return {
+            status: 'rejected',
+            reason: {
+              code: 'INVITATION_NOT_FOUND',
+              message: 'Invitation not found',
+            },
+          };
+        }
+
+        const recheckedNext = canUseInvitation(lockedInvitation, now);
+        if (recheckedNext.status === 'rejected') {
+          return recheckedNext;
+        }
+
         const user = await tx.user.create({
           data: { email, passwordHash },
           select: { id: true, email: true },
         });
 
-        const { unitId, unitRole } = invitation;
+        const { unitId, unitRole } = lockedInvitation;
 
         await tx.unitMember.create({
           data: {
