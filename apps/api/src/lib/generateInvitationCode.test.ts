@@ -1,15 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import {
-  generateInvitationCode,
-  ALPHABET,
-  CODE_LENGTH,
-} from './generateInvitationCode.js';
+import { generateInvitationCode, ALPHABET } from './generateInvitationCode.js';
+import { INVITATION_CODE_LENGTH } from '@uav/shared';
 
 describe('generateInvitationCode', () => {
   it('returns 8 chars from alphabet', () => {
     const code = generateInvitationCode();
 
-    expect(code.length).toBe(CODE_LENGTH);
+    expect(code.length).toBe(INVITATION_CODE_LENGTH);
     expect([...code].every((char) => ALPHABET.includes(char))).toBe(true);
   });
 

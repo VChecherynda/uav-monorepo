@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const INVITATION_CODE_LENGTH = 8;
+
 export const InvitationNotFoundReasonSchema = z.object({
   code: z.literal('INVITATION_NOT_FOUND'),
   message: z.string(),
