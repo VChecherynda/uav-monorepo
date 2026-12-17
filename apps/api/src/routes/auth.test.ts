@@ -148,7 +148,13 @@ describe('register route', () => {
     });
 
     expect(res.statusCode).toBe(404);
-    expect(res.json().error).toBe('Invitation not found');
+    expect(res.json()).toEqual({
+      status: 'rejected',
+      reason: {
+        code: 'INVITATION_NOT_FOUND',
+        message: 'Invitation not found',
+      },
+    });
   });
 
   it.each([
@@ -187,7 +193,10 @@ describe('register route', () => {
     });
 
     expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe(reason.message);
+    expect(res.json()).toEqual({
+      status: 'rejected',
+      reason,
+    });
   });
 
   it('returns 400 for invalid body', async () => {

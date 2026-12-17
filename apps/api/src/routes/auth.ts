@@ -82,9 +82,7 @@ export async function authRoutes(fastify: FastifyInstance) {
 
       const next = await registerMemberService(email, password, code, now);
       if (next.status === 'rejected') {
-        return reply.status(statusFor(next.reason)).send({
-          error: next.reason.message,
-        });
+        return reply.status(statusFor(next.reason)).send(next);
       }
 
       return reply.status(201).send({
