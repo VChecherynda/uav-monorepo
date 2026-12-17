@@ -122,14 +122,32 @@ export async function fetchOutcome<T>(
 ) {
   const response = await authorizedFetch(path, options);
 
+  let result = null;
+
   try {
-    const data = await response.json();
-    return scheme.parse(data);
+    result = await response.json();
+    const { success, data } = scheme.safeParse(result);
+
+    if (success) {
+      return data;
+    }
   } catch (cause) {
     throw new MalformedResponseError('Server sent a malformed response', {
       cause,
     });
   }
+
+  if (!response.ok) {
+    throw new ResponseError(
+      result.message ??
+        result.reason?.message ??
+        result.error ??
+        `HTTP status: ${response.status}`,
+      result,
+    );
+  }
+
+  throw new MalformedResponseError('Server sent a malformed response');
 }
 
 async function parseResponse<T>(response: Response): Promise<T> {

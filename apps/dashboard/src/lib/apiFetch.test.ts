@@ -1,6 +1,12 @@
 import { describe, it, vi, expect } from 'vitest';
-import { authorizedFetch, publicApiFetch } from './apiFetch';
+import {
+  authorizedFetch,
+  fetchOutcome,
+  publicApiFetch,
+  ResponseError,
+} from './apiFetch';
 import { useAuthStore } from '@/contexts/auth';
+import { RegisterMemberResultSchema } from '@uav/shared';
 
 describe('apiFetch', () => {
   it('sends 1 refresh request for 2 concurrent 401', async () => {
@@ -48,6 +54,25 @@ describe('apiFetch', () => {
         (c) => new Headers(c[1]?.headers).get('Authorization') === 'Bearer A2',
       ).length,
     ).toBe(2);
+  });
+});
+
+describe('fetchOutcome', () => {
+  it('throws ResponseError with server message on 429 response', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ message: 'Rate limit exceeded' }), {
+          status: 429,
+        }),
+    );
+
+    const resultPromise = fetchOutcome(
+      '/auth/register',
+      RegisterMemberResultSchema,
+    );
+
+    await expect(resultPromise).rejects.toThrow(ResponseError);
+    await expect(resultPromise).rejects.toThrow('Rate limit exceeded');
   });
 });
 
