@@ -6,12 +6,12 @@ import { config } from '../lib/config.js';
 import { prisma } from '../lib/prisma.js';
 import type { UnitMember, User } from '@prisma/client';
 import { refreshTokensService } from '../services/refreshTokensService.js';
-import {
-  registerMemberService,
-  type RegisterMemberRejectReason,
-} from '../services/registerMemberService.js';
+import { registerMemberService } from '../services/registerMemberService.js';
 import { logoutUserService } from '../services/logoutUserService.js';
-import type { RefreshTokenRejectReason } from '@uav/shared';
+import type {
+  RefreshTokenRejectReason,
+  RegisterMemberRejectReason,
+} from '@uav/shared';
 import { hashToken } from '../lib/hashToken.js';
 
 vi.mock('../lib/prisma.js', () => ({

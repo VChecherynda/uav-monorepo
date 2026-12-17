@@ -1,22 +1,8 @@
 import bcrypt from 'bcrypt';
 import { prisma } from '../lib/prisma.js';
 import { canUseInvitation } from '../domain/invitation.js';
-import type { InvitationRejectReason, User } from '@uav/shared';
 import { Prisma } from '@prisma/client';
-
-export type RegisterMemberRejectReason =
-  | {
-      code: 'EMAIL_ALREADY_REGISTERED';
-      message: string;
-    }
-  | InvitationRejectReason;
-
-type RegisterMemberResult =
-  | { status: 'success'; user: User }
-  | {
-      status: 'rejected';
-      reason: RegisterMemberRejectReason;
-    };
+import type { RegisterMemberResult } from '@uav/shared';
 
 async function lockInvitationRow(
   tx: Prisma.TransactionClient,

@@ -10,15 +10,15 @@ import {
   requireActor,
 } from '../lib/auth.js';
 import { refreshTokensService } from '../services/refreshTokensService.js';
-import {
-  registerMemberService,
-  type RegisterMemberRejectReason,
-} from '../services/registerMemberService.js';
+import { registerMemberService } from '../services/registerMemberService.js';
 import { generateRefreshToken } from '../lib/generateRefreshToken.js';
 import { hashToken } from '../lib/hashToken.js';
 import { logoutUserService } from '../services/logoutUserService.js';
 import { buildAccessToken } from '../lib/buildAccessToken.js';
-import { INVITATION_CODE_LENGTH } from '@uav/shared';
+import {
+  INVITATION_CODE_LENGTH,
+  type RegisterMemberRejectReason,
+} from '@uav/shared';
 
 const EmailSchema = z.string().trim().toLowerCase().pipe(z.email());
 const CodeSchema = z
