@@ -85,9 +85,7 @@ export async function authRoutes(fastify: FastifyInstance) {
         return reply.status(statusFor(next.reason)).send(next);
       }
 
-      return reply.status(201).send({
-        user: next.user,
-      });
+      return reply.status(201).send(next);
     },
   );
 

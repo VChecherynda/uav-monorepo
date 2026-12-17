@@ -122,9 +122,12 @@ describe('register route', () => {
     });
 
     expect(res.statusCode).toBe(201);
-    expect(res.json().user).toEqual({
-      id: 'U1',
-      email: 'demo@uav.test',
+    expect(res.json()).toEqual({
+      status: 'success',
+      user: {
+        id: 'U1',
+        email: 'demo@uav.test',
+      },
     });
   });
 
