@@ -115,13 +115,10 @@ export async function authorizedFetch(path: string, options?: RequestInit) {
   return response;
 }
 
-export async function fetchOutcome<T>(
-  path: string,
+async function parseResponseWithSchema<T>(
+  response: Response,
   scheme: z.ZodType<T>,
-  options?: RequestInit,
 ) {
-  const response = await authorizedFetch(path, options);
-
   let result = null;
 
   try {
@@ -148,6 +145,15 @@ export async function fetchOutcome<T>(
   }
 
   throw new MalformedResponseError('Server sent a malformed response');
+}
+
+export async function fetchOutcome<T>(
+  path: string,
+  scheme: z.ZodType<T>,
+  options?: RequestInit,
+) {
+  const response = await authorizedFetch(path, options);
+  return await parseResponseWithSchema(response, scheme);
 }
 
 async function parseResponse<T>(response: Response): Promise<T> {
