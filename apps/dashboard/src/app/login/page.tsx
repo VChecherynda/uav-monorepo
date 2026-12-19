@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { login, useAuthStore } from '@/contexts/auth';
 import { CrosshairIcon } from '@/components/icons/CrosshairIcon';
 
@@ -91,10 +92,19 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* Demo credentials */}
-        <p className="font-mono text-muted text-center text-xs">
-          demo access - <span className="text-secondary"> demo@uav.test</span>
-        </p>
+        <div>
+          <p className="text-center text-secondary text-[13px]">
+            Have an invitation code?{' '}
+            <Link href="/register" className="text-info">
+              Register
+            </Link>
+          </p>
+
+          {/* Demo credentials */}
+          <p className="font-mono text-muted text-center text-xs">
+            demo access - <span className="text-secondary"> demo@uav.test</span>
+          </p>
+        </div>
       </div>
     </div>
   );

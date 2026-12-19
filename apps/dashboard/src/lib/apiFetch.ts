@@ -156,6 +156,15 @@ export async function fetchOutcome<T>(
   return await parseResponseWithSchema(response, scheme);
 }
 
+export async function publicFetchOutcome<T>(
+  path: string,
+  scheme: z.ZodType<T>,
+  options?: RequestInit,
+) {
+  const response = await fetchOnce(path, null, options);
+  return await parseResponseWithSchema(response, scheme);
+}
+
 async function parseResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const error = await response

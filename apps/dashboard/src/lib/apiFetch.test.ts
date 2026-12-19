@@ -3,6 +3,7 @@ import {
   authorizedFetch,
   fetchOutcome,
   publicApiFetch,
+  publicFetchOutcome,
   ResponseError,
 } from './apiFetch';
 import { useAuthStore } from '@/contexts/auth';
@@ -73,6 +74,39 @@ describe('fetchOutcome', () => {
 
     await expect(resultPromise).rejects.toThrow(ResponseError);
     await expect(resultPromise).rejects.toThrow('Rate limit exceeded');
+  });
+});
+
+describe('publicFetchOutcome', () => {
+  it('returns rejected result on 409 response', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            status: 'rejected',
+            reason: {
+              code: 'EMAIL_ALREADY_REGISTERED',
+              message: 'Email already registered',
+            },
+          }),
+          {
+            status: 409,
+          },
+        ),
+    );
+
+    const result = await publicFetchOutcome(
+      '/auth/register',
+      RegisterMemberResultSchema,
+    );
+
+    expect(result).toEqual({
+      status: 'rejected',
+      reason: {
+        code: 'EMAIL_ALREADY_REGISTERED',
+        message: 'Email already registered',
+      },
+    });
   });
 });
 
