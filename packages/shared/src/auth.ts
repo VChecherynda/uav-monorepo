@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const PASSWORD_MIN_LENGTH = 8;
+
 export const UserSchema = z.object({
   id: z.string(),
   email: z.string(),

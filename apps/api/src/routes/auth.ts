@@ -17,6 +17,7 @@ import { logoutUserService } from '../services/logoutUserService.js';
 import { buildAccessToken } from '../lib/buildAccessToken.js';
 import {
   INVITATION_CODE_LENGTH,
+  PASSWORD_MIN_LENGTH,
   type RegisterMemberRejectReason,
 } from '@uav/shared';
 
@@ -29,7 +30,7 @@ const CodeSchema = z
 
 const RegisterSchema = z.object({
   email: EmailSchema,
-  password: z.string().min(8),
+  password: z.string().min(PASSWORD_MIN_LENGTH),
   code: CodeSchema,
 });
 
