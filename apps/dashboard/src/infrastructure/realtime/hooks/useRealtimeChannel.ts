@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAuthStore } from '@/contexts/auth';
-import type { WSConnectionStatus, WSMessage } from '@uav/shared';
+import type { WSMessage } from '@uav/shared';
 import { routeMessage } from '../lib/routeMessage';
 import { refreshTokenPairOnce } from '@/lib/apiFetch';
+import { useConnectionStore } from '../stores/useConnectionStore';
 
 const WS_URL =
   process.env.NEXT_PUBLIC_WS_URL ?? 'ws://localhost:4000/ws/drones';
@@ -26,10 +27,9 @@ function parseAccessTokenExpiresAt(accessToken: string): Date {
 }
 
 export function useRealtimeChannel() {
-  const [status, setStatus] = useState<WSConnectionStatus>('connecting');
-  const [retryTrigger, setRetryTrigger] = useState(0);
-
   const userId = useAuthStore((s) => s.user?.id);
+  const setStatus = useConnectionStore((s) => s.setStatus);
+  const retryTrigger = useConnectionStore((s) => s.retryTrigger);
 
   const wsRef = useRef<WebSocket | null>(null);
   const heartbeatTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -39,6 +39,9 @@ export function useRealtimeChannel() {
 
   useEffect(() => {
     let cancelled = false;
+    retryRef.current = 0;
+    disconnectedAtRef.current = null;
+    setStatus('connecting');
 
     function resetHeartbeat(ws: WebSocket) {
       if (heartbeatTimerRef.current) {
@@ -154,16 +157,5 @@ export function useRealtimeChannel() {
 
       wsRef.current?.close();
     };
-  }, [userId, retryTrigger]);
-
-  const reconnect = () => {
-    retryRef.current = 0;
-    disconnectedAtRef.current = null;
-    setRetryTrigger((n) => n + 1); // ← змінює deps → useEffect re-runs
-  };
-
-  return {
-    status,
-    reconnect,
-  };
+  }, [userId, retryTrigger, setStatus]);
 }

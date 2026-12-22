@@ -1,59 +1,24 @@
 'use client';
-import {
-  ConnectionBadge,
-  DroneMarkersLayer,
-  DronePanel,
-} from '@/contexts/drones';
-import { useRealtimeChannel } from '@/infrastructure/realtime';
+import { DroneMarkersLayer, DronePanel } from '@/contexts/drones';
 import { BatteryChart } from '@/contexts/telemetry';
-import { LogoutButton, useRole } from '@/contexts/auth';
 import { MissionPanel, MissionRouteLayer } from '@/contexts/missions';
-import { CrosshairIcon, SignalLostIcon } from '@/components';
+import { SignalLostIcon } from '@/components';
 import { useState } from 'react';
 import { MapCanvas } from '@/infrastructure/map';
 import { PlanningModeBadge, RouteDraftLayer } from '@/contexts/routes';
 import { GeofenceLayer } from '@/contexts/geofences';
 import { MissionViolationLayer } from '@/contexts/missions';
-import Link from 'next/link';
+import { useConnectionStore } from '@/infrastructure/realtime';
 
 type Tab = 'drones' | 'missions';
 
 export default function Home() {
-  const { status, reconnect } = useRealtimeChannel();
-  const { isCommander } = useRole();
-
+  const status = useConnectionStore((s) => s.status);
+  const reconnect = useConnectionStore.getState().reconnect;
   const [activeTab, setActiveTab] = useState<Tab>('drones');
 
   return (
-    <div className="grid grid-cols-12 grid-rows-[56px_1fr_200px] h-screen bg-deep">
-      {/* Left block */}
-      <header className="col-span-12 flex items-center justify-between px-4 border-b border-subtle bg-surface">
-        <div className="flex items-center gap-3">
-          <CrosshairIcon />
-          <div className="flex flex-col">
-            <span
-              className="text-xs font-semibold tracking-[0.2em]"
-              style={{
-                fontFamily: 'var(--font-mono)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              UAV FLEET
-            </span>
-          </div>
-        </div>
-
-        {/* Center block */}
-        <ConnectionBadge status={status} />
-
-        {/* Right block */}
-
-        <div className="flex items-center gap-3">
-          {isCommander ? <Link href="/unit">UNIT</Link> : null}
-          <LogoutButton />
-        </div>
-      </header>
-
+    <div className="grid grid-cols-12 grid-rows-[1fr_200px] h-full bg-deep">
       {status === 'lost' ? (
         <main className="col-span-12 row-span-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
