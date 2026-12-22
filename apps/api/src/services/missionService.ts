@@ -13,6 +13,7 @@ import {
   type RejectedDrone,
   type TerminateMissionServiceResult,
   type Mission,
+  type CreateMissionResult,
 } from '@uav/shared';
 import {
   assignDrone,
@@ -23,6 +24,7 @@ import {
   restoreMission,
   unassignDrone,
   terminateMission,
+  buildNewMission,
 } from '../domain/mission.js';
 import {
   mapMission,
@@ -464,5 +466,22 @@ export async function terminateMissionService(
   return {
     status: 'success',
     mission: mapMission(updatedMission),
+  };
+}
+
+export async function createMissionService(
+  name: string,
+  actor: Actor,
+): Promise<CreateMissionResult> {
+  const next = buildNewMission(name, actor);
+
+  const missionRow = await prisma.mission.create({
+    include: { waypoints: { orderBy: { order: 'asc' } } },
+    data: next,
+  });
+
+  return {
+    status: 'success',
+    mission: mapMission(missionRow),
   };
 }

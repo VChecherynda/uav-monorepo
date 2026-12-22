@@ -15,6 +15,7 @@ import {
   restoreMissionService,
   unassignMission,
   terminateMissionService,
+  createMissionService,
 } from '../services/missionService.js';
 import type { MissionRejectionReason } from '@uav/shared';
 import { mapMissions } from '../lib/mappers.js';
@@ -35,6 +36,8 @@ const WaypointsSchema = z
     }),
   )
   .nonempty();
+
+const NewMissionSchema = z.object({ name: z.string().trim().min(1).max(120) });
 
 function statusFor(reason: MissionRejectionReason): number {
   if (
@@ -61,6 +64,24 @@ export async function missionRoutes(app: FastifyInstance) {
       });
 
       return mapMissions(missions);
+    },
+  );
+
+  app.post(
+    '/missions',
+    { preHandler: [authenticate, authenticateUnitMember] },
+    async (req, reply) => {
+      const parsed = NewMissionSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply.code(400).send(z.flattenError(parsed.error));
+      }
+
+      const { name } = parsed.data;
+
+      const actor = requireActor(req);
+      const result = await createMissionService(name, actor);
+
+      return reply.code(201).send(result);
     },
   );
 

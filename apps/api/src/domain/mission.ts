@@ -422,3 +422,15 @@ export const resolveUnitRejection = (
 
   return undefined;
 };
+
+export const buildNewMission = (
+  name: string,
+  actor: Actor,
+): Pick<Mission, 'name' | 'status' | 'unitId' | 'authorId'> => {
+  return {
+    name,
+    status: 'draft',
+    unitId: actor.unitId,
+    authorId: actor.userId,
+  };
+};

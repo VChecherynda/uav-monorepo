@@ -114,3 +114,10 @@ export const TerminateMissionServiceResultSchema = z.discriminatedUnion(
 export type TerminateMissionServiceResult = z.infer<
   typeof TerminateMissionServiceResultSchema
 >;
+
+export const CreateMissionResultSchema = z.object({
+  status: z.literal('success'),
+  mission: MissionSchema,
+});
+
+export type CreateMissionResult = z.infer<typeof CreateMissionResultSchema>;

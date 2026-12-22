@@ -9,6 +9,7 @@ import {
   unassignDrone,
   terminateMission,
   resolveUnitRejection,
+  buildNewMission,
 } from '../domain/mission.js';
 import type { Drone, Mission } from '@uav/shared';
 import type { Actor } from './actor.js';
@@ -568,6 +569,17 @@ describe('resolveUnitRejection', () => {
     ).toEqual({
       code: 'MISSION_NOT_FOUND',
       message: 'Mission not found',
+    });
+  });
+});
+
+describe('buildNewMission', () => {
+  it("returns draft mission in actor's unit", () => {
+    expect(buildNewMission('Recon sector 3', actor)).toEqual({
+      name: 'Recon sector 3',
+      status: 'draft',
+      unitId: actor.unitId,
+      authorId: actor.userId,
     });
   });
 });

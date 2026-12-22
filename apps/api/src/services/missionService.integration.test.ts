@@ -1,6 +1,6 @@
-import { beforeEach, afterEach, afterAll, it, expect } from 'vitest';
+import { beforeEach, afterEach, afterAll, describe, it, expect } from 'vitest';
 import { prisma } from '../lib/prisma.js';
-import { startMissionService } from './missionService.js';
+import { createMissionService, startMissionService } from './missionService.js';
 import type { Actor } from '../domain/actor.js';
 import type { Drone } from '@prisma/client';
 
@@ -77,6 +77,35 @@ it('allows 1 success of 2 concurrent starts', async () => {
   });
 
   expect(mission.status).toBe('in-progress');
+});
+
+describe('createMissionService', () => {
+  it("saves mission in actor's unit and returns it", async () => {
+    const result = await createMissionService('Recon sector 3', actor);
+
+    const row = await prisma.mission.findFirstOrThrow({
+      where: { name: 'Recon sector 3' },
+    });
+
+    expect(result).toEqual({
+      status: 'success',
+      mission: {
+        id: row.id,
+        name: 'Recon sector 3',
+        waypoints: [],
+        status: 'draft',
+        unitId: actor.unitId,
+        authorId: actor.userId,
+        reason: null,
+      },
+    });
+    expect(row.unitId).toBe(actor.unitId);
+    expect(row.authorId).toBe(actor.userId);
+  });
+
+  afterEach(async () => {
+    await prisma.mission.deleteMany({ where: { name: 'Recon sector 3' } });
+  });
 });
 
 afterAll(() => prisma.$disconnect());
