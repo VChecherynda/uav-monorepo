@@ -3,9 +3,11 @@ import { ConnectionBadge } from '@/contexts/drones';
 import { LogoutButton, useRole } from '@/contexts/auth';
 import { CrosshairIcon } from '@/components';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 export function Header() {
   const status = useConnectionStore((s) => s.status);
+  const path = usePathname();
   const { isCommander } = useRole();
 
   return (
@@ -23,6 +25,22 @@ export function Header() {
             UAV FLEET
           </span>
         </div>
+        <nav className="flex gap-1">
+          <Link
+            className={`btn-tab px-3 py-1 rounded border ${path === '/plan' ? 'active' : ''}`}
+            aria-current={path === '/plan' ? 'page' : undefined}
+            href="/plan"
+          >
+            PLAN
+          </Link>
+          <Link
+            className={`btn-tab px-3 py-1 rounded border ${path === '/' ? 'active' : ''}`}
+            aria-current={path === '/' ? 'page' : undefined}
+            href="/"
+          >
+            STATION
+          </Link>
+        </nav>
       </div>
 
       {/* Center block */}
