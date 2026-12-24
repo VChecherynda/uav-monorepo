@@ -2,20 +2,15 @@
 
 import { useDronesStore } from '@/contexts/drones';
 import { ConfirmButton } from '@/components';
-import { PlanRouteButton, useRouteDraftStore } from '@/contexts/routes';
-import { useAssignMission } from '../hooks/useAssignMission';
-import { useState } from 'react';
 import { useStartMission } from '../hooks/useStartMission';
 import { useAbortMission } from '../hooks/useAbortMission';
 import { useCompleteMission } from '../hooks/useCompleteMission';
-import { useReplaceWaypoints } from '../hooks/useReplaceWaypoints';
 import { useMissionsStore } from '../stores/useMissionsStore';
 import { useRestoreMission } from '../hooks/useRestoreMission';
 
 import type { Drone, Mission, MissionStatus } from '@uav/shared';
 
-type MissionAction =
-  'assign' | 'start' | 'abort' | 'complete' | 'save' | 'restore';
+type MissionAction = 'start' | 'abort' | 'complete' | 'restore';
 type ButtonAction = (typeof STATUS_ACTIONS)[MissionStatus][number];
 type ActionRejection = {
   error: Error | null;
@@ -38,11 +33,9 @@ const STATUS_ACTIONS = {
 const CRITICAL_ACTIONS: readonly ButtonAction[] = ['abort'];
 
 const ACTION_LABEL: Record<MissionAction, string> = {
-  assign: 'ASSIGN',
   start: 'START',
   abort: 'ABORT',
   complete: 'COMPLETE',
-  save: 'SAVE',
   restore: 'RESTORE',
 };
 
@@ -64,8 +57,6 @@ function getDronesLabel(mission: Mission, drones: Drone[]) {
 
 export const MissionCard = ({ mission }: { mission: Mission }) => {
   const serverDrones = useDronesStore((s) => s.serverDrones);
-  const replace = useReplaceWaypoints();
-  const assign = useAssignMission();
   const start = useStartMission();
   const complete = useCompleteMission();
   const abort = useAbortMission();
@@ -85,11 +76,7 @@ export const MissionCard = ({ mission }: { mission: Mission }) => {
     MissionStatus,
     readonly { action: MissionAction; mutation: ActionRejection }[]
   > = {
-    draft: [
-      { action: 'assign', mutation: assign },
-      { action: 'save', mutation: replace },
-      { action: 'start', mutation: start },
-    ],
+    draft: [{ action: 'start', mutation: start }],
     'in-progress': [
       { action: 'abort', mutation: abort },
       { action: 'complete', mutation: complete },
@@ -103,14 +90,6 @@ export const MissionCard = ({ mission }: { mission: Mission }) => {
   const isSelected = useMissionsStore(
     (s) => s.selectedMissionId === mission.id,
   );
-  const canSave = useRouteDraftStore(
-    (s) => s.planningMissionId === mission.id && s.waypoints.length > 0,
-  );
-
-  const idleDrones = serverDrones.filter(
-    (d) => d.missionId === null && d.disposition === 'ACTIVE',
-  );
-  const [selectedDroneId, setSelectedDroneId] = useState<string>('');
 
   const latest = STATUS_MUTATIONS[mission.status].reduce<{
     action: MissionAction;
@@ -164,57 +143,6 @@ export const MissionCard = ({ mission }: { mission: Mission }) => {
       </div>
 
       <div className="flex gap-2">
-        {mission.status === 'draft' && (
-          <div className="flex flex-col gap-2">
-            <select
-              className="input-tactical"
-              value={selectedDroneId}
-              onClick={(e) => {
-                e.stopPropagation();
-              }}
-              onChange={(e) => {
-                setSelectedDroneId(e.target.value);
-              }}
-            >
-              <option value="">Please select drone</option>
-              {idleDrones.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-
-            <div className="flex flex-wrap gap-2">
-              <PlanRouteButton missionId={mission.id} />
-              <div className="flex flex-col gap-1 min-w-0">
-                <button
-                  className="btn-rth px-3 py-1 text-xs rounded border"
-                  disabled={!selectedDroneId || assign.isPending}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    assign.mutate({ id: mission.id, droneId: selectedDroneId });
-                  }}
-                >
-                  ASSIGN
-                </button>
-              </div>
-              {canSave && (
-                <div className="flex flex-col gap-1 min-w-0">
-                  <button
-                    className="btn-rth px-3 py-1 text-xs rounded border"
-                    disabled={replace.isPending}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      replace.mutate(mission.id);
-                    }}
-                  >
-                    SAVE
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
         {STATUS_ACTIONS[mission.status].map((action) => {
           const { label, mutation } = ACTION_ENTRY[action];
 

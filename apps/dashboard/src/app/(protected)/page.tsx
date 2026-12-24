@@ -5,7 +5,6 @@ import { MissionPanel, MissionRouteLayer } from '@/contexts/missions';
 import { SignalLostIcon } from '@/components';
 import { useState } from 'react';
 import { MapCanvas } from '@/infrastructure/map';
-import { PlanningModeBadge, RouteDraftLayer } from '@/contexts/routes';
 import { GeofenceLayer } from '@/contexts/geofences';
 import { MissionViolationLayer } from '@/contexts/missions';
 import { useConnectionStore } from '@/infrastructure/realtime';
@@ -68,12 +67,9 @@ export default function Home() {
               </span>
             </div>
 
-            <PlanningModeBadge />
-
             <MapCanvas>
               <DroneMarkersLayer />
               <MissionRouteLayer />
-              <RouteDraftLayer />
               <GeofenceLayer />
               <MissionViolationLayer />
             </MapCanvas>

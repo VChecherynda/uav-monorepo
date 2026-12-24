@@ -13,14 +13,13 @@ test.describe('assign', () => {
   });
 
   test('user assigns drone to mission', async ({ page }) => {
-    await page.goto('/');
-
-    const missionsButton = page.getByRole('button', { name: 'Missions' });
-    await missionsButton.click();
+    await page.goto('/plan');
 
     const missionCard = page
       .locator('.card')
       .filter({ hasText: 'Recon sector 1' });
+
+    await missionCard.click();
 
     const droneSelect = missionCard.getByRole('combobox');
     await droneSelect.selectOption('owl-3');
