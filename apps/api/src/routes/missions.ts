@@ -17,7 +17,10 @@ import {
   terminateMissionService,
   createMissionService,
 } from '../services/missionService.js';
-import type { MissionRejectionReason } from '@uav/shared';
+import {
+  MISSION_NAME_MAX_LENGTH,
+  type MissionRejectionReason,
+} from '@uav/shared';
 import { mapMissions } from '../lib/mappers.js';
 
 const AssignSchema = z.object({
@@ -37,7 +40,9 @@ const WaypointsSchema = z
   )
   .nonempty();
 
-const NewMissionSchema = z.object({ name: z.string().trim().min(1).max(120) });
+const NewMissionSchema = z.object({
+  name: z.string().trim().min(1).max(MISSION_NAME_MAX_LENGTH),
+});
 
 function statusFor(reason: MissionRejectionReason): number {
   if (

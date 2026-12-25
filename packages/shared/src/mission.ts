@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { CoordinateSchema } from './geometry.js';
 
+export const MISSION_NAME_MAX_LENGTH = 120;
+
 export const MissionStatusSchema = z.enum([
   'draft',
   'in-progress',
