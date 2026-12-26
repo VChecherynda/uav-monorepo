@@ -1,12 +1,12 @@
-import type {
-  Mission,
-  Geofence,
-  Drone,
-  MissionConflictReason,
-  ZoneViolation,
-  MissionNotFoundReason,
+import {
+  type Mission,
+  type Geofence,
+  type Drone,
+  type MissionConflictReason,
+  type MissionNotFoundReason,
+  collectZoneViolations,
+  resolveStartRejection,
 } from '@uav/shared';
-import { isPointInPolygon, segmentIntersectsPolygon } from '@uav/shared';
 import type { Actor } from './actor.js';
 
 export const assignDrone = (
@@ -178,105 +178,16 @@ export const startMission = (
       status: 'rejected';
       reason: MissionConflictReason | MissionNotFoundReason;
     } => {
-  const rejection = resolveUnitRejection(mission, actor);
-  if (rejection) {
-    return { status: 'rejected', reason: rejection };
+  const unitRejection = resolveUnitRejection(mission, actor);
+
+  if (unitRejection) {
+    return { status: 'rejected', reason: unitRejection };
   }
 
-  if (mission.status !== 'draft') {
-    return {
-      status: 'rejected',
-      reason: {
-        code: 'MISSION_IS_NOT_DRAFT',
-        message: 'Only draft missions can start',
-      },
-    };
-  }
+  const startRejection = resolveStartRejection(mission, drones, zones);
 
-  if (!mission.waypoints.length) {
-    return {
-      status: 'rejected',
-      reason: {
-        code: 'MISSION_HAS_NO_WAYPOINTS',
-        message: 'Mission should have waypoints',
-      },
-    };
-  }
-
-  if (drones.length === 0) {
-    return {
-      status: 'rejected',
-      reason: {
-        code: 'MISSION_HAS_NO_DRONE',
-        message: 'Mission has no assigned drone',
-      },
-    };
-  }
-
-  const violations: ZoneViolation[] = [];
-
-  if (!drones[0]) {
-    throw new Error("drone doesn't exist");
-  }
-
-  const route = [
-    { lng: drones[0].lng, lat: drones[0].lat },
-    ...mission.waypoints,
-  ];
-
-  for (let i = 0; i < zones.length; i++) {
-    const zone = zones[i];
-    if (!zone) {
-      continue;
-    }
-
-    for (let j = 0; j < mission.waypoints.length; j++) {
-      const w = mission.waypoints[j];
-      if (!w) {
-        continue;
-      }
-
-      const result = isPointInPolygon(w, zone.area);
-      if (result) {
-        violations.push({ kind: 'waypoint', index: j, zoneId: zone.id });
-      }
-    }
-
-    for (let j = 0; j < route.length - 1; j++) {
-      const s = route[j];
-      const g = route[j + 1];
-
-      if (!s || !g) {
-        continue;
-      }
-
-      const result = segmentIntersectsPolygon(s, g, zone.area);
-      if (result) {
-        violations.push({ kind: 'segment', index: j, zoneId: zone.id });
-      }
-    }
-  }
-
-  if (violations.length) {
-    return {
-      status: 'rejected',
-      reason: {
-        code: 'ROUTE_VIOLATES_ZONE',
-        message: violations
-          .map((v) => {
-            const zoneName =
-              zones.find((z) => z.id === v.zoneId)?.name ?? v.zoneId;
-
-            if (v.kind === 'waypoint') {
-              return `Waypoint ${v.index + 1} is inside zone ${zoneName}`;
-            }
-
-            return `Segment ${v.index + 1} crosses zone ${zoneName}`;
-          })
-          .join('; '),
-        violations,
-      },
-    };
+  if (startRejection) {
+    return { status: 'rejected', reason: startRejection };
   }
 
   return {
