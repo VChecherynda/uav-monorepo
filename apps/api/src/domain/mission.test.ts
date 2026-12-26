@@ -270,6 +270,26 @@ describe('startMission', () => {
     });
   });
 
+  it('rejects another unit with MISSION_NOT_FOUND', () => {
+    expect(
+      startMission(
+        buildMission({
+          status: 'in-progress',
+          unitId: 'unit-2',
+        }),
+        [buildDrone()],
+        [noFlyZone1, noFlyZone2],
+        actor,
+      ),
+    ).toEqual({
+      status: 'rejected',
+      reason: {
+        code: 'MISSION_NOT_FOUND',
+        message: 'Mission not found',
+      },
+    });
+  });
+
   it.each([
     [
       buildMission(),
