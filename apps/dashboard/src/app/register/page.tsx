@@ -151,7 +151,11 @@ export default function RegisterPage() {
 
           {error && <p className="error-message">{error}</p>}
 
-          <button type="submit" disabled={isLoading} className="btn-primary">
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="btn-primary w-full"
+          >
             {isLoading ? 'REGISTERING...' : 'REGISTER'}
           </button>
         </form>
