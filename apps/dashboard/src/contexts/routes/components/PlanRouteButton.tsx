@@ -14,7 +14,7 @@ export function PlanRouteButton({ missionId }: { missionId: string }) {
           e.stopPropagation();
           cancelPlanning();
         }}
-        className="btn-rth px-3 py-1 text-xs rounded border self-start"
+        className="btn-rth min-h-11 tracking-[0.08em] px-3.5 py-1 text-xs rounded border"
       >
         CANCEL
       </button>

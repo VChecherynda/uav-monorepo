@@ -38,10 +38,7 @@ test.describe('unit boundary', () => {
   test.use({ storageState: 'e2e/.auth/reserve-commander.json' });
 
   test("reserve commander sees only own unit's missions", async ({ page }) => {
-    await page.goto('/');
-
-    const missionsButton = page.getByRole('button', { name: 'Missions' });
-    await missionsButton.click();
+    await page.goto('/plan');
 
     const reserveMissionCard = page
       .locator('.card')
