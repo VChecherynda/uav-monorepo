@@ -72,11 +72,14 @@ export type MissionConflictReason = z.infer<typeof MissionConflictReasonSchema>;
 export function collectZoneViolations(
   waypoints: Coordinate[],
   zones: Geofence[],
-  drone: Drone,
+  drone: Drone | undefined,
 ) {
   const violations: ZoneViolation[] = [];
 
-  const route = [{ lng: drone.lng, lat: drone.lat }, ...waypoints];
+  const route = [
+    drone ? { lng: drone.lng, lat: drone.lat } : undefined,
+    ...waypoints,
+  ];
 
   for (let i = 0; i < zones.length; i++) {
     const zone = zones[i];
