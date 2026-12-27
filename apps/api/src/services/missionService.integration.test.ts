@@ -79,6 +79,25 @@ it('allows 1 success of 2 concurrent starts', async () => {
   expect(mission.status).toBe('in-progress');
 });
 
+it('drone returning home accepts mission on start', async () => {
+  await prisma.drone.update({
+    where: { id: drone.id },
+    data: {
+      flightPhase: 'IN_AIR',
+      flightMode: 'RTL',
+    },
+  });
+
+  await startMissionService('race-m', actor);
+
+  const droneRow = await prisma.drone.findUniqueOrThrow({
+    where: { id: drone.id },
+  });
+
+  expect(droneRow.flightMode).toBe('AUTO');
+  expect(droneRow.flightPhase).toBe('IN_AIR');
+});
+
 describe('createMissionService', () => {
   it("saves mission in actor's unit and returns it", async () => {
     const result = await createMissionService('Recon sector 3', actor);

@@ -131,6 +131,14 @@ describe('resolveRejection', () => {
         message: 'Cannot hold while LANDING',
       },
     ],
+    [
+      buildDrone({ flightPhase: 'LANDING' }),
+      'start-mission' as const,
+      {
+        code: 'INVALID_TRANSITION',
+        message: 'Cannot start-mission while LANDING',
+      },
+    ],
   ])('rejects %s in %s', (drone, action, result) => {
     expect(resolveRejection(drone, action)).toEqual(result);
   });
@@ -145,6 +153,10 @@ describe('resolveRejection', () => {
       'hold' as const,
     ],
     [buildDrone({ flightPhase: 'IN_AIR' }), 'return-home' as const],
+
+    [buildDrone({ flightPhase: 'ON_GROUND' }), 'start-mission' as const],
+    [buildDrone({ flightPhase: 'TAKEOFF' }), 'start-mission' as const],
+    [buildDrone({ flightPhase: 'IN_AIR' }), 'start-mission' as const],
   ])('finds no rejection for %s in %s  ', (drone, action) => {
     expect(resolveRejection(drone, action)).toBeUndefined();
   });
@@ -198,6 +210,30 @@ describe('nextPhaseAndMode', () => {
       {
         flightPhase: 'IN_AIR',
         flightMode: 'LOITER',
+      },
+    ],
+    [
+      buildDrone({ flightPhase: 'ON_GROUND' }),
+      'start-mission' as const,
+      {
+        flightPhase: 'TAKEOFF',
+        flightMode: 'AUTO',
+      },
+    ],
+    [
+      buildDrone({ flightPhase: 'TAKEOFF', flightMode: 'RTL' }),
+      'start-mission' as const,
+      {
+        flightPhase: 'TAKEOFF',
+        flightMode: 'AUTO',
+      },
+    ],
+    [
+      buildDrone({ flightPhase: 'IN_AIR', flightMode: 'RTL' }),
+      'start-mission' as const,
+      {
+        flightPhase: 'IN_AIR',
+        flightMode: 'AUTO',
       },
     ],
   ])(

@@ -280,7 +280,10 @@ export async function startMissionService(
     const rejected: RejectedDrone[] = [];
 
     for (const droneRow of droneRows) {
-      const result = await sendCommandService(mapDrone(droneRow), 'takeoff');
+      const result = await sendCommandService(
+        mapDrone(droneRow),
+        'start-mission',
+      );
 
       if (result.status === 'rejected') {
         rejected.push({ droneId: droneRow.id, reason: result.reason });

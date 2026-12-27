@@ -5,6 +5,7 @@ export const DroneActionSchema = z.enum([
   'land',
   'takeoff',
   'hold',
+  'start-mission',
 ]);
 
 export type DroneAction = z.infer<typeof DroneActionSchema>;
@@ -66,9 +67,9 @@ export type DroneCommandConflictReason = z.infer<
 >;
 
 const AVAILABLE_ACTIONS: Record<FlightPhase, DroneAction[]> = {
-  ON_GROUND: ['takeoff'],
-  TAKEOFF: ['land', 'return-home'],
-  IN_AIR: ['land', 'return-home', 'hold'],
+  ON_GROUND: ['takeoff', 'start-mission'],
+  TAKEOFF: ['land', 'return-home', 'start-mission'],
+  IN_AIR: ['land', 'return-home', 'hold', 'start-mission'],
   LANDING: [],
 };
 
@@ -133,6 +134,12 @@ export function nextPhaseAndMode(
       return {
         flightPhase: drone.flightPhase,
         flightMode: 'LOITER',
+      };
+    case 'start-mission':
+      return {
+        flightPhase:
+          drone.flightPhase === 'ON_GROUND' ? 'TAKEOFF' : drone.flightPhase,
+        flightMode: 'AUTO',
       };
     default: {
       const exhaustive: never = action;
