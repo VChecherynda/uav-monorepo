@@ -2,16 +2,10 @@
 
 import { violationsToGeoJSON, useMapLayer } from '@/infrastructure/map';
 import { useMissionsStore } from '../stores/useMissionsStore';
-import { useViolationsStore } from '../stores/useViolationsStore';
 import { useGeofences } from '@/contexts/geofences';
 import { useDronesStore } from '@/contexts/drones';
-import type { FeatureCollection } from 'geojson';
-import type { Coordinate } from '@uav/shared';
+import { collectZoneViolations, type Coordinate } from '@uav/shared';
 
-const EMPTY_DATA: FeatureCollection = {
-  type: 'FeatureCollection',
-  features: [],
-};
 const EMPTY_COORDINATES: Coordinate[] = [];
 const SOURCE_ID = 'mission-violation';
 const LINE_LAYER_ID = 'mission-violation-line';
@@ -20,26 +14,26 @@ const POLYGON_LAYER_ID = 'mission-violation-polygon';
 const OUTLINE_LAYER_ID = 'mission-violation-outline';
 
 export function MissionViolationLayer() {
-  const { missionId, violations, validatedWaypoints } = useViolationsStore();
-
   const selectedMissionId = useMissionsStore((s) => s.selectedMissionId);
   const mission = useMissionsStore((s) =>
-    s.missions.find((m) => m.id === missionId),
+    s.missions.find((m) => m.id === selectedMissionId),
   );
   const drone = useDronesStore((s) =>
     s.serverDrones.find((d) => d.missionId === mission?.id),
   );
 
   const waypoints = mission?.waypoints ?? EMPTY_COORDINATES;
-
   const zones = useGeofences();
+  const waitingDrone = mission?.status === 'draft' ? drone : undefined;
 
-  const data =
-    drone &&
-    missionId === selectedMissionId &&
-    mission?.waypoints === validatedWaypoints
-      ? violationsToGeoJSON({ violations, waypoints, zones, drone })
-      : EMPTY_DATA;
+  const violations = collectZoneViolations(waypoints, zones, waitingDrone);
+
+  const data = violationsToGeoJSON({
+    violations,
+    waypoints,
+    zones,
+    drone: waitingDrone,
+  });
 
   useMapLayer({
     data,
@@ -65,6 +59,7 @@ export function MissionViolationLayer() {
       {
         id: POINT_LAYER_ID,
         type: 'circle',
+        filter: ['==', ['geometry-type'], 'Point'],
         paint: {
           'circle-color': '#e5534b',
           'circle-radius': 4,

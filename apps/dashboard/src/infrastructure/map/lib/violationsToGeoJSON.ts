@@ -15,7 +15,7 @@ export const violationsToGeoJSON = ({
   violations: ZoneViolation[];
   waypoints: Coordinate[];
   zones: Geofence[];
-  drone: Drone;
+  drone: Drone | undefined;
 }): GeoJSONSourceSpecification['data'] => {
   const zonesWithViolations = zones.filter((z) =>
     violations.some((v) => v.zoneId === z.id),
@@ -46,6 +46,10 @@ export const violationsToGeoJSON = ({
                 properties: {},
               },
             ];
+          }
+
+          if (!drone) {
+            return [];
           }
 
           return [

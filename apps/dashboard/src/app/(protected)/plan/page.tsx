@@ -2,7 +2,11 @@
 
 import { MapCanvas } from '@/infrastructure/map';
 import { GeofenceLayer } from '@/contexts/geofences';
-import { MissionRouteLayer, DraftMissionPanel } from '@/contexts/missions';
+import {
+  MissionRouteLayer,
+  MissionViolationLayer,
+  DraftMissionPanel,
+} from '@/contexts/missions';
 import { PlanningModeBadge, RouteDraftLayer } from '@/contexts/routes';
 
 export default function Plan() {
@@ -15,6 +19,7 @@ export default function Plan() {
           <MissionRouteLayer />
           <RouteDraftLayer />
           <GeofenceLayer />
+          <MissionViolationLayer />
         </MapCanvas>
       </main>
 
