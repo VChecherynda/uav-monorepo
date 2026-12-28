@@ -41,6 +41,7 @@ const buildDroneRow = (fields?: Partial<PrismaDrone>): PrismaDrone => {
     homeLng: 133,
     homeLat: -25,
     unitId: 'u1',
+    keyHash: 'hash',
     updatedAt: UPDATED_AT,
     createdAt: CREATED_AT,
   };

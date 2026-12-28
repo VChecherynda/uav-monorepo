@@ -1,5 +1,6 @@
 import { FlightMode, FlightPhase, PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
+import { hashToken } from '../src/lib/hashToken.js';
 
 const prisma = new PrismaClient();
 
@@ -10,6 +11,7 @@ const drones = [
     missionId: 'm2',
     flightMode: 'AUTO' as FlightMode,
     flightPhase: 'IN_AIR' as FlightPhase,
+    keyHash: hashToken('falcon-1-key'),
     battery: 87,
     altitude: 120,
     homeLat: -23.7,
@@ -23,6 +25,7 @@ const drones = [
     missionId: 'm2',
     flightMode: 'AUTO' as FlightMode,
     flightPhase: 'IN_AIR' as FlightPhase,
+    keyHash: hashToken('hawk-2-key'),
     battery: 64,
     altitude: 80,
     homeLat: -23.685,
@@ -36,6 +39,7 @@ const drones = [
     missionId: null,
     flightMode: 'AUTO' as FlightMode,
     flightPhase: 'IN_AIR' as FlightPhase,
+    keyHash: hashToken('owl-3-key'),
     battery: 21,
     altitude: 0,
     homeLat: -23.73,

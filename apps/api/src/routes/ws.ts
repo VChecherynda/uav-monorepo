@@ -4,6 +4,7 @@ import type { WSMessage, Drone, DomainEvent } from '@uav/shared';
 import {
   authenticateWs,
   authenticateUnitMember,
+  authenticateDrone,
   requireActor,
 } from '../lib/auth.js';
 
@@ -76,6 +77,26 @@ export async function wsRoutes(app: FastifyInstance) {
         if (state) {
           state.isAlive = true;
         }
+      });
+    },
+  );
+
+  app.get(
+    '/ws/drone-link',
+    { preHandler: [authenticateDrone], websocket: true },
+    (socket, req) => {
+      if (!req.droneId) {
+        throw new Error('droneId is missing: authenticateDrone must run first');
+      }
+
+      app.log.info({ droneId: req.droneId }, 'Drone connected');
+
+      socket.on('close', () => {
+        app.log.info({ droneId: req.droneId }, 'Drone disconnected');
+      });
+
+      socket.on('error', (err: Error) => {
+        app.log.error({ err, droneId: req.droneId }, 'Drone link error');
       });
     },
   );
