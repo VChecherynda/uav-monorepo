@@ -11,3 +11,13 @@ export const TelemetrySchema = z.object({
 });
 
 export type Telemetry = z.infer<typeof TelemetrySchema>;
+
+export const DroneTelemetryMessageSchema = z.object({
+  type: z.literal('drone:telemetry'),
+  lng: z.number().min(-180).max(180),
+  lat: z.number().min(-90).max(90),
+  altitude: z.number().int(),
+  battery: z.number().int().min(0).max(100),
+});
+
+export type DroneTelemetryMessage = z.infer<typeof DroneTelemetryMessageSchema>;
