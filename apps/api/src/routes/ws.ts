@@ -5,6 +5,8 @@ import {
   authenticateDrone,
   requireActor,
 } from '../lib/auth.js';
+import { DroneTelemetryMessageSchema } from '@uav/shared';
+import { ingestTelemetryService } from '../services/ingestTelemetryService.js';
 import { trackClient } from '../lib/sockets.js';
 
 export async function wsRoutes(app: FastifyInstance) {
@@ -31,9 +33,28 @@ export async function wsRoutes(app: FastifyInstance) {
     '/ws/drone-link',
     { preHandler: [authenticateDrone], websocket: true },
     (socket, req) => {
-      if (!req.droneId) {
+      const { droneId } = req;
+      if (!droneId) {
         throw new Error('droneId is missing: authenticateDrone must run first');
       }
+
+      socket.on('message', async (data) => {
+        try {
+          const parsedData = JSON.parse(data.toString());
+          const result = DroneTelemetryMessageSchema.safeParse(parsedData);
+          if (!result.success) {
+            app.log.warn(
+              { err: result.error, droneId },
+              'Invalid telemetry message',
+            );
+            return;
+          }
+
+          await ingestTelemetryService(droneId, result.data);
+        } catch (err) {
+          app.log.error({ err, droneId }, 'Telemetry ingest failed');
+        }
+      });
 
       app.log.info({ droneId: req.droneId }, 'Drone connected');
 
