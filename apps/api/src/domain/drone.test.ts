@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { executeCommand } from './drone.js';
+import { executeCommand, hasBatteryBecomeCritical } from './drone.js';
 import type { Drone, FlightMode, FlightPhase } from '@uav/shared';
 
 const buildDrone = (fields?: Partial<Drone>): Drone => {
@@ -262,4 +262,17 @@ describe('executeCommand', () => {
       });
     });
   });
+});
+
+describe('hasBatteryBecomeCritical', () => {
+  it.each([
+    [buildDrone({ battery: 16 }), 15, false],
+    [buildDrone({ battery: 15 }), 14, true],
+    [buildDrone({ battery: 14 }), 13, false],
+  ] as const)(
+    'returns true only on crossing 15%',
+    (drone, newBattery, result) => {
+      expect(hasBatteryBecomeCritical(drone, newBattery)).toEqual(result);
+    },
+  );
 });

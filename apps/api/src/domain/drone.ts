@@ -5,6 +5,8 @@ import type {
 } from '@uav/shared';
 import { resolveRejection, nextPhaseAndMode } from '@uav/shared';
 
+const BATTERY_CRITICAL_THRESHOLD = 15; // battery 15%
+
 export const executeCommand = (
   drone: Drone,
   action: DroneAction,
@@ -39,4 +41,14 @@ export const executeCommand = (
       flightMode,
     },
   };
+};
+
+export const hasBatteryBecomeCritical = (
+  drone: Pick<Drone, 'battery'>,
+  newBattery: number,
+) => {
+  return (
+    drone.battery >= BATTERY_CRITICAL_THRESHOLD &&
+    newBattery < BATTERY_CRITICAL_THRESHOLD
+  );
 };
