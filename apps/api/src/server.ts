@@ -1,6 +1,6 @@
 import { startSimulation } from './lib/simulation.js';
 import { startHousekeeping } from './lib/housekeeping.js';
-import { hasClients, broadcastDrones, startHeartbeat } from './routes/ws.js';
+import { hasClients, broadcastDrones, startHeartbeat } from './lib/sockets.js';
 import { prisma } from './lib/prisma.js';
 import { config } from './lib/config.js';
 import { buildApp } from './app.js';

@@ -8,7 +8,7 @@ import { executeCommand } from '../domain/drone.js';
 import { mapDrone } from '../lib/mappers.js';
 import { prisma } from '../lib/prisma.js';
 import type { Drone as PrismaDrone } from '@prisma/client';
-import { broadcastEvent } from '../routes/ws.js';
+import { broadcastEvent } from '../lib/sockets.js';
 
 export async function sendCommandService(
   drone: Drone,

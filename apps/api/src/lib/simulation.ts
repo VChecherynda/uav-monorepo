@@ -1,6 +1,6 @@
 import type { Drone } from '@uav/shared';
 import { prisma } from './prisma.js';
-import { broadcastEvent } from '../routes/ws.js';
+import { broadcastEvent } from '../lib/sockets.js';
 import { mapDrones } from './mappers.js';
 import { logger } from '../lib/logger.js';
 import type { Drone as PrismaDrone } from '@prisma/client';
