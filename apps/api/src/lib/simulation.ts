@@ -1,7 +1,5 @@
-import type { Drone } from '@uav/shared';
 import { prisma } from './prisma.js';
 import { broadcastEvent } from '../lib/sockets.js';
-import { mapDrones } from './mappers.js';
 import { logger } from '../lib/logger.js';
 import type { Drone as PrismaDrone } from '@prisma/client';
 import { hasBatteryBecomeCritical } from '../domain/drone.js';
@@ -16,10 +14,7 @@ const INITIAL_BATTERY = 100;
 
 const log = logger.child({ module: 'simulation' });
 
-const tick = async (
-  broadcastDrones: (drones: Drone[]) => void,
-  throttleDroneLog: (errors: unknown[]) => void,
-) => {
+const tick = async (throttleDroneLog: (errors: unknown[]) => void) => {
   const drones = await prisma.drone.findMany({ orderBy: { name: 'asc' } });
   const updatedDrones = await Promise.allSettled(
     drones.map(async (d) => {
@@ -132,14 +127,10 @@ const tick = async (
     },
   );
 
-  broadcastDrones(mapDrones(dronesResolved.latest));
   throttleDroneLog(dronesResolved.rejected);
 };
 
-export const startSimulation = (
-  broadcastDrones: (drones: Drone[]) => void,
-  hasClients: () => boolean,
-) => {
+export const startSimulation = (hasClients: () => boolean) => {
   let skipCount = 0;
   let lastSkipLog = Date.now();
   let repeatedCount = 0;
@@ -192,7 +183,7 @@ export const startSimulation = (
       return;
     }
 
-    tick(broadcastDrones, throttleDroneLog).catch((err) => {
+    tick(throttleDroneLog).catch((err) => {
       const key =
         err instanceof Error ? `${err.name}: ${err.message}` : String(err);
       const now = Date.now();
