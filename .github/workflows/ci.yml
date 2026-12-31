@@ -45,6 +45,7 @@ jobs:
         run: |
           npm run test --workspace=packages/shared -- --run
           npm run test --workspace=apps/api -- --run
+          npm run test --workspace=apps/drone -- --run
           npm run test --workspace=apps/dashboard -- --run
 
       - name: Setup DB
