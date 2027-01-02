@@ -22,5 +22,4 @@ export const TOAST_COLORS = {
 export const TOAST_LABELS = {
   BatteryCritical: 'BATTERY CRITICAL',
   DroneCommandRejected: 'COMMAND REJECTED',
-  DroneRecovered: 'DRONE RECOVERED',
 } as const;

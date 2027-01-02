@@ -23,7 +23,6 @@ type NotificationStore = {
 const SEVERITY: Record<DomainEvent['type'], Notification['severity']> = {
   BatteryCritical: 'critical',
   DroneCommandRejected: 'warn',
-  DroneRecovered: 'info',
 };
 
 export const useNotificationsStore = create<NotificationStore>((set) => ({
