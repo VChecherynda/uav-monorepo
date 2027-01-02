@@ -7,7 +7,7 @@
     "dev:falcon-1": "tsx --env-file=env/falcon-1.env --watch src/index.ts",
     "dev:hawk-2": "tsx --env-file=env/hawk-2.env --watch src/index.ts",
     "dev:owl-3": "tsx --env-file=env/owl-3.env --watch src/index.ts",
-    "dev:ci": "tsx --env-file=env/owl-3.env src/index.ts",
+    "dev:ci": "tsx --env-file=env/falcon-1.env src/index.ts & tsx --env-file=env/hawk-2.env src/index.ts & tsx --env-file=env/owl-3.env src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "test": "vitest"
