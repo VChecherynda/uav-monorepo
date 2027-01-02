@@ -33,8 +33,8 @@ describe('nextTelemetry', () => {
           type: 'drone:telemetry',
           battery: 5,
           altitude: 120,
-          lng: 133.9,
-          lat: -23.71,
+          lng: HOME_COORDINATE.lng,
+          lat: HOME_COORDINATE.lat,
         },
         HOME_COORDINATE,
       ),
@@ -42,8 +42,8 @@ describe('nextTelemetry', () => {
       type: 'drone:telemetry',
       battery: 4,
       altitude: 120,
-      lng: expect.closeTo(133.8985),
-      lat: expect.closeTo(-23.7115),
+      lng: expect.closeTo(133.8785, 5),
+      lat: expect.closeTo(-23.7015, 5),
     });
   });
 });
