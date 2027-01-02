@@ -58,12 +58,12 @@ Browser `WebSocket` API doesn't support custom headers — JWT is passed via que
 For network failures, three mechanisms work in layers:
 
 1. **Exponential backoff reconnect** — delays double on each attempt (`1s → 2s → 4s`), capped at `16s`, max 3 retries before `lost` state
-2. **Heartbeat keepalive** — client expects a message within 6 seconds (3 × 2s simulation broadcast interval). Silence indicates a silently hanging TCP connection. Socket is closed, reconnect triggered
+2. **Heartbeat keepalive** — client expects a message within 6 seconds (3 × 2s broadcast interval). Silence indicates a silently hanging TCP connection. Socket is closed, reconnect triggered
 3. **4 connection states** — `connecting → open → reconnecting → lost` with explicit UI for each state. Operator always knows the system status
 
 ### Telemetry Retention Window
 
-Simulation writes one telemetry row per drone per 2 seconds — ~6.5MB/day for 3 drones, ~216MB/day for 100 drones. Without a retention policy the `Telemetry` table grows unbounded.
+Each drone is a separate program (`apps/drone`) that reports over its own WebSocket; the server stores one telemetry row per drone per 2 seconds — ~6.5MB/day for 3 drones, ~216MB/day for 100 drones. Without a retention policy the `Telemetry` table grows unbounded.
 
 Solution: 1-hour retention window, cleanup job runs every 10 minutes via `setInterval` on the server. Prisma `deleteMany` where `recordedAt < now - 1h`. No external scheduler needed at this scale.
 
@@ -73,7 +73,7 @@ Commands follow a three-phase pattern:
 
 1. **Optimistic apply** — UI updates immediately on user action, no waiting for server round-trip
 2. **Server confirmation** — HTTP 200 + `status: "success"` means command accepted. WebSocket broadcast will eventually confirm the real state change
-3. **Compensation timeout** — if WebSocket confirmation never arrives (simulation crash, network partition), a 10-second `setTimeout` fires and force-clears the optimistic override. UI falls back to last known server state
+3. **Compensation timeout** — if WebSocket confirmation never arrives (drone crash, network partition), a 10-second `setTimeout` fires and force-clears the optimistic override. UI falls back to last known server state
 
 This prevents "ghost state" — UI showing `returning` for a drone that never actually moved.
 
@@ -117,7 +117,7 @@ This project models a subset of real GCS (Ground Control Station) domain concept
 
 ### Fleet Awareness
 
-Real-time knowledge of every drone's position, battery, altitude, and status. In production GCS systems this is the primary operator concern — "where are my assets and are they healthy." Implemented via WebSocket broadcast from simulation, rendered on MapLibre GL with custom markers.
+Real-time knowledge of every drone's position, battery, altitude, and status. In production GCS systems this is the primary operator concern — "where are my assets and are they healthy." Each drone reports its telemetry to the server over WebSocket; the server broadcasts the fleet to every station, rendered on MapLibre GL with custom markers.
 
 ### Drone Status Lifecycle
 
@@ -145,7 +145,7 @@ Standard UAV failsafe command. Drone navigates autonomously to its `homeLat/home
 | Normal   | ≥ 40%     | No action required                                        |
 | Warning  | < 40%     | Amber indicator, operator awareness                       |
 | Critical | < 20%     | RTH command rejected — insufficient power for safe return |
-| Recovery | < 5%      | Auto-recovery triggered by simulation                     |
+| Recovery | < 5%      | Drone resets to home with a full battery                  |
 
 ### Domain Events
 
@@ -254,7 +254,7 @@ Honest list — decisions, not omissions.
 
 - **Row-level locking (SELECT FOR UPDATE) for `replaceWaypoints` / `startMission`** —
   current interactive transactions guard against races within a single request
-  (e.g. start vs simulation tick), but two concurrent requests still read
+  (e.g. start vs drone telemetry), but two concurrent requests still read
   independent snapshots: both guards may pass, assigning one drone to two
   missions. Deferred: requires raw SQL locking; the common race is already
   closed by interactive tx.
