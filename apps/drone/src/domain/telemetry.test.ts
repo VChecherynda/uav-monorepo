@@ -46,4 +46,27 @@ describe('nextTelemetry', () => {
       lat: expect.closeTo(-23.7015, 5),
     });
   });
+
+  it('moves drone toward home', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+
+    expect(
+      nextTelemetry(
+        {
+          type: 'drone:telemetry',
+          battery: 5,
+          altitude: 120,
+          lng: 133.9,
+          lat: -23.71,
+        },
+        HOME_COORDINATE,
+      ),
+    ).toEqual({
+      type: 'drone:telemetry',
+      battery: 5,
+      altitude: 120,
+      lng: expect.closeTo(133.8998, 5),
+      lat: expect.closeTo(-23.7099, 5),
+    });
+  });
 });
