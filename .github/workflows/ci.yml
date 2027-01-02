@@ -67,6 +67,9 @@ jobs:
       - name: Wait for API
         run: npx wait-on http://localhost:4000/health -t 30000
 
+      - name: Start drone
+        run: npm run dev:ci --workspace=apps/drone &
+
       - name: Run e2e tests
         run: |
           npm run test:e2e  --workspace=apps/dashboard
